@@ -1,0 +1,86 @@
+﻿# AI-LIBTRACK
+
+**AI-Powered Library and Media Teacher Task Monitoring & Intelligence System**
+Sistem Pintar Pemantauan Tugas Guru Perpustakaan dan Media serta Pengurusan Pusat Sumber Sekolah.
+
+> *Pemantauan Pintar, Pengurusan Cekap, Kepimpinan Berimpak.*
+
+## Cara menjalankan
+
+```bash
+python -m http.server 8090
+```
+
+Buka `http://localhost:8090`. (Jalankan dalam folder projek. Mesti melalui pelayan web — bukan `file://`.)
+
+**Akaun Data Demonstrasi** (kata laluan `Demo@123`):
+
+| Peranan | E-mel |
+|---|---|
+| Pengetua / Guru Besar | `pgb@demo.ailibtrack.my` |
+| Guru Perpustakaan dan Media | `gpm@demo.ailibtrack.my` |
+| Pentadbir Sistem | `admin@demo.ailibtrack.my` |
+| PGB sekolah kedua (ujian pengasingan data) | `pgb2@demo.ailibtrack.my` |
+
+## Struktur projek
+
+```
+ai-libtrack/
+├── index.html              Titik masuk aplikasi
+├── css/app.css             Tema navy/teal/emas, mod cerah & gelap, responsif
+├── js/
+│   ├── util.js             Tarikh (BM), keselamatan HTML, modal, toast
+│   ├── db.js               Lapisan data berskop sekolah, audit, notifikasi, storan fail (IndexedDB)
+│   ├── seed.js             Data Demonstrasi (SMK Seri Permata)
+│   ├── auth.js             Log masuk, hash kata laluan, kunci akaun, RBAC
+│   ├── agents.js           PANTAU AI, URUS AI, STRATEGI AI, KPI, bas peristiwa, penjadual, simulasi
+│   ├── reports.js          10 laporan + eksport PDF/Excel
+│   ├── pages1.js           Papan Pemuka, Takwim, Tugasan, Pusat Sumber, NILAM, Eviden
+│   ├── pages2.js           KPI, Pusat Kawalan AI, Peringatan, Bimbingan, Laporan, Tetapan
+│   └── app.js              Kerangka, navigasi, penghala
+└── supabase/
+    ├── schema.sql          22 jadual teras + sokongan, RLS pengasingan sekolah, pg_cron
+    ├── README-INTEGRASI.md Panduan WhatsApp Cloud API, e-mel dan pemasangan produksi
+    └── functions/          Edge Functions: pantau-harian, hantar-peringatan, webhook-whatsapp
+```
+
+## Status pembangunan mengikut fasa
+
+| Fasa | Kandungan | Status |
+|---|---|---|
+| 1 — Sistem teras | Log masuk, Papan Pemuka PGB/GPM/Pentadbir, tugasan, eviden, pangkalan data, RBAC | ✅ Berfungsi (storan tempatan) |
+| 2 — Tiga Agentic AI | PANTAU, URUS, STRATEGI, Pusat Kawalan, log tindakan, koordinasi bas peristiwa | ✅ Berfungsi |
+| 3 — Automasi | Penjadual harian, jadual peringatan, respons dua hala, kelulusan, susulan | ✅ Dalam aplikasi · ⚙️ Backend sedia (perlu akaun Supabase/Meta) |
+| 4 — Analitik & laporan | KPI boleh dikonfigurasi, graf, bimbingan, intervensi, 10 laporan, PDF & Excel | ✅ Berfungsi |
+| 5 — Pengujian | Senarai semak di bawah | ✅ Ujian fungsi asas dijalankan |
+
+### Mod demonstrasi vs produksi
+
+- **Mod demonstrasi (lalai):** semua data disimpan dalam pelayar (localStorage + IndexedDB untuk fail). Peringatan direkod dengan status `SIMULASI — tidak dihantar`. Tiada mesej sebenar dihantar.
+- **Mod produksi:** `supabase/schema.sql` dan Edge Functions telah disediakan dan menghantar melalui WhatsApp Cloud API dan e-mel transaksi. Untuk menggunakannya sepenuhnya, lapisan `DB`/`Auth` dalam aplikasi perlu disambungkan kepada Supabase (Supabase Auth + jadual yang sama) — struktur jadual sengaja dibuat sepadan untuk memudahkan peralihan ini. Lihat `supabase/README-INTEGRASI.md`.
+
+## Agentic AI
+
+Agen bersifat **deterministik dan berasaskan data** — setiap keputusan merujuk rekod sebenar, membezakan **fakta** daripada **andaian**, dan tidak mereka-reka maklumat (medan kosong ditanda *"Maklumat belum tersedia"*). Tiada data peribadi murid dihantar ke perkhidmatan AI luaran.
+
+| Agen | Alat (tool) | Peristiwa |
+|---|---|---|
+| PANTAU AI | `imbas_tugasan`, `kira_kelewatan`, `hantar_whatsapp`, `hantar_emel`, `terima_respons`, `maklum_pgb`, `semak_isu`, `jadual_susulan`, `ringkasan_mingguan` | mendengar `isu.dicipta`, `intervensi.diluluskan`; menerbitkan `tugasan.kritikal`, `respons.perlu_bantuan` |
+| URUS AI | `semak_kelengkapan_eviden`, `cadang_kategori`, `jana_draf_laporan`, `cadang_takwim`, `analisis_penggunaan`, `semak_koleksi`, `ringkasan_bulanan` | menerbitkan `isu.dicipta` |
+| STRATEGI AI | `analisis_prestasi`, `kira_kpi`, `analisis_tugasan`, `cadang_intervensi`, `nilai_intervensi`, `ringkasan_eksekutif`, `cadangan_kpi` | mendengar `tugasan.kritikal`, `respons.perlu_bantuan` |
+
+Setiap tindakan direkod dalam `aktiviti_agen`: identiti agen, masa, sebab, data digunakan, keputusan, status kelulusan dan ralat. Tindakan sensitif (intervensi, pengesahan tugasan, kelulusan laporan, skor KPI) memerlukan kelulusan PGB.
+
+## Senarai semak pengujian
+
+1. Log masuk sebagai **Pengetua** → Papan Pemuka memaparkan 8 kad, graf dan senarai kritikal.
+2. **Pusat Kawalan Agentic AI → Mula Simulasi → Jalankan hingga kelulusan PGB → Luluskan Intervensi → Langkah Seterusnya** (11 langkah aliran multi-agen).
+3. **Peringatan Pintar → SIMULASI PERINGATAN WHATSAPP** → pratonton mesej, penerima dan saluran (tiada penghantaran).
+4. Log masuk sebagai **GPM** → Kemas kini kemajuan tugasan; Balas peringatan (SELESAI / DALAM PROSES / PERLU BANTUAN); muat naik eviden (URUS AI mencadangkan kategori).
+5. Kembali sebagai **Pengetua** → sahkan tugasan, semak eviden, luluskan intervensi, jana & luluskan laporan, eksport PDF/Excel.
+6. **KPI → Konfigurasi KPI** → cuba pemberat yang tidak berjumlah 100% (mesti ditolak).
+7. Log masuk sebagai `pgb2@…` → hanya 2 tugasan sekolah kedua kelihatan (pengasingan data).
+8. Cuba kata laluan salah 5 kali → akaun dikunci 15 minit.
+9. **Tetapan → Keselamatan & Sandaran** (Pentadbir) → eksport sandaran / set semula Data Demonstrasi.
+
+> Nota: instrumen KPI dan pemberatnya ialah cadangan inovasi yang boleh dikonfigurasi, bukan standard rasmi KPM.

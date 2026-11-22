@@ -1,0 +1,80 @@
+'use strict';
+/* AI-LIBTRACK — pengesahan identiti & kawalan akses berasaskan peranan (RBAC).
+   Mod tempatan: kata laluan disimpan sebagai SHA-256(garam + kata laluan). Mod produksi: gunakan Supabase Auth. */
+
+const KEBENARAN = {
+  PGB: ['tugasan.cipta', 'tugasan.sahkan', 'eviden.semak', 'intervensi.lulus', 'laporan.lulus', 'laporan.jana', 'kpi.sahkan', 'kpi.konfig', 'kpi.isi',
+    'bimbingan.urus', 'takwim.urus', 'agen.jalan', 'pantau.konfig'],
+  GPM: ['tugasan.kemaskini', 'eviden.muatnaik', 'aktiviti.urus', 'nilam.urus', 'koleksi.urus', 'laporan.jana', 'bantuan.mohon', 'takwim.urus',
+    'agen.jalan', 'kpi.isi', 'respons.hantar'],
+  ADMIN: ['pengguna.urus', 'sekolah.urus', 'integrasi.urus', 'keselamatan.urus', 'audit.lihat', 'agen.jalan', 'pantau.konfig'],
+};
+const NAMA_PERANAN = { PGB: 'Pengetua / Guru Besar', GPM: 'Guru Perpustakaan dan Media', ADMIN: 'Pentadbir Sistem' };
+
+const Auth = {
+  SKEY: 'ailibtrack_sesi',
+  user: null,
+  sekolahId() { return this.user ? this.user.sekolah_id : null; },
+  can(p) { return !!this.user && (KEBENARAN[this.user.peranan] || []).includes(p); },
+  perlu(p) { if (!this.can(p)) throw new Error('Anda tidak mempunyai kebenaran untuk tindakan ini.'); },
+
+  async hash(pw, salt) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pw));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  },
+  garam() { return [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); },
+  async setKataLaluan(u, pw) { u.salt = this.garam(); u.hash = await this.hash(pw, u.salt); delete u.kata_laluan_awal; },
+  semakDasar(pw) {
+    if (!pw || pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) throw new Error('Kata laluan mesti sekurang-kurangnya 8 aksara dan mengandungi huruf serta nombor.');
+  },
+  async migrate() {
+    let ubah = false;
+    for (const u of DB.raw('pengguna')) if (u.kata_laluan_awal) { await this.setKataLaluan(u, u.kata_laluan_awal); ubah = true; }
+    if (ubah) DB.save();
+  },
+
+  async login(emel, pw) {
+    emel = String(emel || '').trim().toLowerCase();
+    const u = DB.raw('pengguna').find(x => x.emel.toLowerCase() === emel);
+    const g = DB.d.global;
+    if (!u || u.aktif === false) { await this.hash(pw, 'x'); throw new Error('E-mel atau kata laluan tidak sah.'); }
+    if (u.kunci_hingga && Date.now() < u.kunci_hingga) {
+      throw new Error(`Akaun dikunci sementara kerana terlalu banyak cubaan gagal. Cuba semula selepas ${Math.ceil((u.kunci_hingga - Date.now()) / 60000)} minit.`);
+    }
+    if ((await this.hash(pw, u.salt)) !== u.hash) {
+      u.gagal = (u.gagal || 0) + 1;
+      if (u.gagal >= g.maks_cubaan) { u.kunci_hingga = Date.now() + 15 * 60000; u.gagal = 0; Audit.log('Akaun dikunci', `${u.emel} — ${g.maks_cubaan} cubaan gagal`, u); }
+      else Audit.log('Log masuk gagal', u.emel, u);
+      DB.save();
+      throw new Error('E-mel atau kata laluan tidak sah.');
+    }
+    u.gagal = 0; u.kunci_hingga = null; u.log_masuk_terakhir = new Date().toISOString();
+    this.user = u;
+    this.touch(true);
+    Audit.log('Log masuk', `${u.emel} (${u.peranan})`);
+    return u;
+  },
+  touch(force) {
+    if (!this.user) return;
+    const s = { uid: this.user.id, tamat: Date.now() + DB.d.global.sesi_minit * 60000 };
+    if (force || !this._t || Date.now() - this._t > 15000) { sessionStorage.setItem(this.SKEY, JSON.stringify(s)); this._t = Date.now(); }
+  },
+  restore() {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(this.SKEY));
+      if (!s || Date.now() > s.tamat) return false;
+      const u = DB.raw('pengguna').find(x => x.id === s.uid && x.aktif !== false);
+      if (!u) return false;
+      this.user = u; this.touch(true); return true;
+    } catch (e) { return false; }
+  },
+  expired() { try { const s = JSON.parse(sessionStorage.getItem(this.SKEY)); return !s || Date.now() > s.tamat; } catch (e) { return true; } },
+  logout(sebab) {
+    if (this.user) Audit.log('Log keluar', sebab || 'Log keluar oleh pengguna');
+    this.user = null;
+    sessionStorage.removeItem(this.SKEY);
+    Penjadual.henti();
+    location.hash = '';
+    App.loginPage(sebab);
+  },
+};

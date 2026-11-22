@@ -1,0 +1,168 @@
+'use strict';
+/* AI-LIBTRACK — kerangka aplikasi: log masuk, navigasi, penghala, notifikasi, tema */
+
+const NAV = [
+  ['papan-pemuka', 'Papan Pemuka', 'layout-dashboard'],
+  ['perancangan', 'Perancangan dan Takwim', 'calendar-days'],
+  ['tugasan', 'Pengurusan Tugasan GPM', 'list-checks'],
+  ['pusat-sumber', 'Pengurusan Pusat Sumber', 'library'],
+  ['nilam', 'Program NILAM dan Literasi', 'book-open'],
+  ['eviden', 'Pengurusan Eviden', 'folder-open'],
+  ['kpi', 'Pemantauan KPI', 'gauge'],
+  ['agen', 'Pusat Kawalan Agentic AI', 'bot'],
+  ['peringatan', 'Peringatan Pintar', 'bell-ring'],
+  ['bimbingan', 'Bimbingan dan Intervensi', 'handshake'],
+  ['laporan', 'Penjanaan Laporan', 'file-bar-chart'],
+  ['tetapan', 'Tetapan Sistem', 'settings'],
+];
+const LOGO = `<svg viewBox="0 0 40 40" class="logo-svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--teal)"/><path d="M10 11h7a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5H10z M30 11h-7a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5H30z" fill="#fff"/><circle cx="30" cy="30" r="6" fill="var(--gold)"/><path d="M27.5 30l1.8 1.8 3.2-3.4" stroke="#0f2a4a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`;
+
+const App = {
+  charts: [],
+  async init() {
+    this.tema(this.temaAsal(), false);
+    DB.load();
+    await Auth.migrate();
+    window.addEventListener('hashchange', () => { if (Auth.user) this.route(); });
+    ['click', 'keydown'].forEach(e => document.addEventListener(e, () => Auth.touch(), { passive: true }));
+    setInterval(() => { if (Auth.user && Auth.expired()) Auth.logout('Sesi tamat tempoh kerana tiada aktiviti.'); }, 20000);
+    if (Auth.restore()) this.shell(); else this.loginPage();
+  },
+  temaAsal() { try { return localStorage.getItem('ailibtrack_tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { return 'light'; } },
+  tema(t, render = true) {
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('ailibtrack_tema', t); } catch (e) { /* abaikan */ }
+    if (render && Auth.user) this.route();
+  },
+
+  loginPage(mesej) {
+    this.charts.forEach(c => c.destroy()); this.charts = [];
+    document.getElementById('app').innerHTML = `
+    <main class="login">
+      <section class="login-brand">
+        <div class="brand-row">${LOGO}<b>AI-LIBTRACK</b></div>
+        <h1>Pemantauan Pintar, Pengurusan Cekap, Kepimpinan Berimpak.</h1>
+        <p>Sistem Pintar Pemantauan Tugas Guru Perpustakaan dan Media serta Pengurusan Pusat Sumber Sekolah.</p>
+        <ul class="login-ag">
+          <li>${ic('radar')}<div><b>PANTAU AI</b><span>Pemantauan & peringatan automatik</span></div></li>
+          <li>${ic('folder-kanban')}<div><b>URUS AI</b><span>Pengurusan & dokumentasi PSS</span></div></li>
+          <li>${ic('brain')}<div><b>STRATEGI AI</b><span>Analitik prestasi & sokongan kepimpinan</span></div></li>
+        </ul>
+      </section>
+      <section class="login-form">
+        <form id="f-login" class="card" autocomplete="on">
+          <h2>Log Masuk</h2>
+          ${mesej ? `<p class="note">${esc(mesej)}</p>` : ''}
+          <label>E-mel<input type="email" name="emel" required autocomplete="username"></label>
+          <label>Kata laluan<input type="password" name="pw" required autocomplete="current-password"></label>
+          <p id="login-err" class="err" role="alert"></p>
+          <button class="btn primary block" type="submit">${ic('log-in')}Log Masuk</button>
+          <div class="demo-acc">
+            <p><b>Akaun Data Demonstrasi</b> <small class="muted">(kata laluan: Demo@123)</small></p>
+            <div class="row">
+              <button type="button" class="btn sm ghost" onclick="App.isiDemo('pgb@demo.ailibtrack.my')">${ic('user-round-check')}Pengetua</button>
+              <button type="button" class="btn sm ghost" onclick="App.isiDemo('gpm@demo.ailibtrack.my')">${ic('book-user')}GPM</button>
+              <button type="button" class="btn sm ghost" onclick="App.isiDemo('admin@demo.ailibtrack.my')">${ic('shield')}Pentadbir</button>
+            </div>
+          </div>
+        </form>
+        <button class="btn ghost sm tema-btn" onclick="App.tema(document.documentElement.dataset.theme==='dark'?'light':'dark')">${ic('sun-moon')}Tukar tema</button>
+      </section>
+    </main>`;
+    document.getElementById('f-login').onsubmit = async e => {
+      e.preventDefault();
+      const d = UI.data(e.target);
+      const err = document.getElementById('login-err');
+      err.textContent = '';
+      try { await Auth.login(d.emel, d.pw); if (!location.hash) location.hash = '#/papan-pemuka'; this.shell(); }
+      catch (x) { err.textContent = x.message; }
+    };
+    UI.icons();
+  },
+  isiDemo(emel) { const f = document.getElementById('f-login'); f.emel.value = emel; f.pw.value = 'Demo@123'; f.requestSubmit(); },
+
+  shell() {
+    const u = Auth.user;
+    const sek = DB.raw('sekolah').find(s => s.id === u.sekolah_id);
+    document.getElementById('app').innerHTML = `
+    <div class="shell">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">${ic('menu')}</button>
+        <a class="brand" href="#/papan-pemuka">${LOGO}<span>AI-LIBTRACK</span></a>
+        <div class="school">${ic('school')}<span>${esc(sek ? sek.nama : '')}</span></div>
+        <div class="top-r">
+          <span class="today">${ic('calendar')}${tarikhPenuh()}</span>
+          <button class="icon-btn" onclick="App.tema(document.documentElement.dataset.theme==='dark'?'light':'dark')" aria-label="Tukar tema">${ic('sun-moon')}</button>
+          <div class="notif-w"><button class="icon-btn" id="bell" onclick="App.notif()" aria-label="Notifikasi">${ic('bell')}<span class="dotc" id="nbadge" hidden></span></button><div id="npanel" class="npanel" hidden></div></div>
+          <div class="profile"><div class="avatar">${esc(u.nama.split(' ').filter(w => !/^(encik|puan|cik|tuan|haji|hajah)$/i.test(w))[0][0] || 'U')}</div><div class="pn"><b>${esc(u.nama)}</b><small>${esc(NAMA_PERANAN[u.peranan])}</small></div></div>
+          <button class="btn sm ghost" onclick="Auth.logout()">${ic('log-out')}<span class="hide-sm">Log Keluar</span></button>
+        </div>
+      </header>
+      <nav class="sidebar" aria-label="Menu utama">
+        ${NAV.map(([k, l, i], n) => `<a href="#/${k}" data-r="${k}">${ic(i)}<span>${n + 1}. ${esc(l)}</span></a>`).join('')}
+        <div class="side-foot">${Config.demo() ? '<span class="tag-demo">Mod Demonstrasi</span>' : '<span class="badge b-ok">Mod Produksi</span>'}</div>
+      </nav>
+      <div class="scrim" onclick="document.body.classList.remove('nav-open')"></div>
+      <main class="main" id="view" tabindex="-1"></main>
+    </div>`;
+    this.route();
+    this.refreshBadge();
+    Penjadual.mula();
+  },
+
+  parse() {
+    const h = location.hash.replace(/^#\/?/, '') || 'papan-pemuka';
+    const [r, qs] = h.split('?');
+    return { r: Pages[r] ? r : 'papan-pemuka', q: Object.fromEntries(new URLSearchParams(qs || '')) };
+  },
+  route(keepFocus) {
+    if (!Auth.user) return;
+    const { r, q } = this.parse();
+    const view = document.getElementById('view');
+    if (!view) return this.shell();
+    const scroll = view.scrollTop;
+    const fokus = keepFocus && document.activeElement && document.activeElement.type === 'search' ? document.activeElement.selectionStart : null;
+    this.charts.forEach(c => c.destroy()); this.charts = [];
+    try { view.innerHTML = Pages[r].render(q); }
+    catch (e) { console.error(e); view.innerHTML = `<div class="card"><h2>Ralat memaparkan halaman</h2><p>${esc(e.message)}</p></div>`; }
+    document.querySelectorAll('.sidebar a').forEach(a => a.classList.toggle('on', a.dataset.r === r));
+    document.body.classList.remove('nav-open');
+    UI.icons();
+    if (this._last === r) view.scrollTop = scroll; else window.scrollTo(0, 0);
+    this._last = r;
+    if (fokus !== null) { const s = view.querySelector('input[type=search]'); if (s) { s.focus(); s.setSelectionRange(fokus, fokus); } }
+    try { if (Pages[r].after) Pages[r].after(q); } catch (e) { console.error(e); }
+    if (q.id && r === 'tugasan') history.replaceState(null, '', '#/tugasan');
+    if (q.lewat) history.replaceState(null, '', '#/' + r);
+  },
+  chart(id, cfg) {
+    const el = document.getElementById(id);
+    if (!el || !window.Chart) return;
+    Chart.defaults.color = css('--muted');
+    Chart.defaults.borderColor = css('--border');
+    Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
+    cfg.options = { responsive: true, maintainAspectRatio: false, animation: { duration: 500 }, ...(cfg.options || {}) };
+    this.charts.push(new Chart(el, cfg));
+  },
+  refreshBadge() {
+    const b = document.getElementById('nbadge');
+    if (!b || !Auth.user) return;
+    const n = Notif.mine().filter(x => !x.dibaca).length;
+    b.hidden = !n; b.textContent = n > 9 ? '9+' : n;
+  },
+  notif() {
+    const p = document.getElementById('npanel');
+    if (!p.hidden) { p.hidden = true; return; }
+    const N = Notif.mine().slice(0, 15);
+    p.innerHTML = `<div class="np-h"><b>Notifikasi</b><button class="btn sm ghost" onclick="App.bacaSemua()">Tandakan semua dibaca</button></div>${N.length ? N.map(n => `<a class="np-i ${n.dibaca ? '' : 'unread'}" href="${esc(n.pautan || '#/papan-pemuka')}" onclick="App.baca('${n.id}')"><span class="feed-ag ag-${String(n.sumber).split(' ')[0].toLowerCase()}">${esc(n.sumber)}</span><b>${esc(n.tajuk)}</b><span>${esc(n.mesej)}</span><small>${fmtMasa(n.dicipta)}</small></a>`).join('') : '<p class="empty">Tiada notifikasi.</p>'}`;
+    p.hidden = false;
+    setTimeout(() => document.addEventListener('click', function tutup(e) { if (!e.target.closest('.notif-w')) { p.hidden = true; document.removeEventListener('click', tutup); } }), 0);
+  },
+  baca(id) { const n = DB.get('notifikasi', id); if (n) { n.dibaca = true; DB.save(); } document.getElementById('npanel').hidden = true; this.refreshBadge(); },
+  bacaSemua() { Notif.mine().forEach(n => n.dibaca = true); DB.save(); this.refreshBadge(); document.getElementById('npanel').hidden = true; },
+};
+
+document.addEventListener('DOMContentLoaded', () => App.init().catch(e => {
+  console.error(e);
+  document.getElementById('app').innerHTML = `<p style="padding:24px">Ralat memulakan AI-LIBTRACK: ${esc(e.message)}. Pastikan aplikasi dibuka melalui pelayan web (http://localhost) dan bukan file://.</p>`;
+}));
