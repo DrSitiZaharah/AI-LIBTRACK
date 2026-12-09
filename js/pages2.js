@@ -191,7 +191,7 @@ Pages['peringatan'] = {
           <dt>Imbasan terakhir</dt><dd>${fmtT(c.pantau_terakhir)}</dd>
           <dt>Mod</dt><dd>${c.mod === 'produksi' ? badge('Produksi', 'ok') : badge('Demonstrasi — tiada penghantaran sebenar', 'gold')}</dd>
           <dt>WhatsApp Business Cloud API</dt><dd>${c.mod === 'produksi' && c.wa_aktif ? badge('Aktif melalui backend', 'ok') : badge('Tidak aktif', 'neutral')} <small class="muted">Templat: ${esc(c.wa_templat)}</small></dd>
-          <dt>E-mel transaksi</dt><dd>${c.mod === 'produksi' && c.emel_aktif ? badge('Aktif (Brevo)', 'ok') : badge('Tidak aktif', 'neutral')}</dd>
+          <dt>E-mel transaksi</dt><dd>${c.mod === 'produksi' && c.emel_aktif ? badge('Aktif (Gmail)', 'ok') : badge('Tidak aktif', 'neutral')}</dd>
           <dt>Had harian / penerima</dt><dd>${c.had_harian} mesej</dd></dl>
           <p class="note">${ic('shield')} Kunci API disimpan di pelayan (Supabase Edge Functions). Pelayar tidak pernah memegang kunci WhatsApp atau e-mel. Penjadual pelayar berjalan semasa aplikasi dibuka; mod produksi menggunakan pg_cron.</p>`, '', 'server')}
       </div>
@@ -420,7 +420,7 @@ const Tetapan = {
       <label>Kunci awam (anon key) Supabase<input name="anon_key" value="${esc(c.anon_key)}" placeholder="Kunci awam sahaja — JANGAN masukkan kunci rahsia"></label>`}
       <label class="chk"><input type="checkbox" name="wa_aktif" ${c.wa_aktif ? 'checked' : ''}> Aktifkan WhatsApp Business Cloud API</label>
       <label>Nama templat WhatsApp diluluskan<input name="wa_templat" value="${esc(c.wa_templat)}"></label>
-      <label class="chk"><input type="checkbox" name="emel_aktif" ${c.emel_aktif ? 'checked' : ''}> Aktifkan e-mel transaksi (Brevo)</label>
+      <label class="chk"><input type="checkbox" name="emel_aktif" ${c.emel_aktif ? 'checked' : ''}> Aktifkan e-mel transaksi (Gmail)</label>
       <label>Alamat pengirim e-mel<input name="emel_pengirim" type="email" value="${esc(c.emel_pengirim)}"></label>
       <label>Had mesej harian setiap penerima<input type="number" min="1" max="50" name="had_harian" value="${c.had_harian}"></label>
       ${btn('Simpan Integrasi', 'Tetapan.simpanInt()', 'primary')}${Awan.aktif ? btn('Hantar E-mel Ujian kepada Saya', 'Tetapan.ujiEmel()', 'ghost', 'mail-check') : btn('Uji Sambungan Backend', 'Tetapan.uji()', 'ghost')}</div>`, '', 'plug')}

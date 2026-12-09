@@ -1,11 +1,12 @@
-// AI-LIBTRACK — hantar-notifikasi: penghantaran sebenar e-mel (Brevo) [WhatsApp Cloud API akan ditambah].
+// AI-LIBTRACK — hantar-notifikasi: penghantaran sebenar e-mel (Gmail SMTP / Brevo) [WhatsApp Cloud API akan ditambah].
 // Kawalan keselamatan di pelayan:
 //  - Pemanggil mesti log masuk dan mempunyai profil AI-LIBTRACK.
 //  - Penerima mesti pengguna aktif dalam SEKOLAH YANG SAMA (dibaca melalui RLS) — bukan alamat bebas.
 //  - Persetujuan penerima untuk saluran berkenaan diwajibkan.
 //  - Pencegahan pendua (kunci_unik) & had harian setiap penerima disemak di pelayan.
-//  - Kunci API (BREVO_API_KEY) kekal sebagai Supabase secret.
+//  - Kelayakan (GMAIL_USER + GMAIL_APP_PASSWORD, atau BREVO_API_KEY) kekal sebagai Supabase secrets.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6.9.16";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -27,8 +28,20 @@ function htmlEmel(subjek: string, mesej: string) {
 }
 
 async function hantarEmel(ke: string, nama: string, subjek: string, mesej: string) {
+  const gUser = Deno.env.get("GMAIL_USER"), gPass = (Deno.env.get("GMAIL_APP_PASSWORD") ?? "").replace(/\s+/g, "");
+  if (gUser && gPass) {
+    // Gmail SMTP (port 465 SSL — port 25/587 disekat di Edge Functions)
+    const t = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user: gUser, pass: gPass } });
+    try {
+      const info = await t.sendMail({ from: `"AI-LIBTRACK (PANTAU AI)" <${gUser}>`, to: { name: nama, address: ke }, subject: subjek, text: mesej, html: htmlEmel(subjek, mesej) });
+      return info.messageId ?? null;
+    } catch (e) {
+      const m = (e as Error).message || String(e);
+      throw new Error(/Invalid login|BadCredentials|535/i.test(m) ? "Gmail menolak log masuk — semak GMAIL_USER dan GMAIL_APP_PASSWORD (App Password 16 huruf)." : "Gmail: " + m);
+    }
+  }
   const kunci = Deno.env.get("BREVO_API_KEY"), dari = Deno.env.get("EMEL_PENGIRIM");
-  if (!kunci || !dari) throw new Error("BREVO_API_KEY / EMEL_PENGIRIM belum disimpan dalam Supabase secrets.");
+  if (!kunci || !dari) throw new Error("Kelayakan e-mel belum disimpan dalam Supabase secrets (GMAIL_USER + GMAIL_APP_PASSWORD).");
   const r = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": kunci, "Content-Type": "application/json", accept: "application/json" },
