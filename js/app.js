@@ -21,12 +21,14 @@ const App = {
   charts: [],
   async init() {
     this.tema(this.temaAsal(), false);
+    Awan.init();
     DB.load();
     await Auth.migrate();
     window.addEventListener('hashchange', () => { if (Auth.user) this.route(); });
     ['click', 'keydown'].forEach(e => document.addEventListener(e, () => Auth.touch(), { passive: true }));
     setInterval(() => { if (Auth.user && Auth.expired()) Auth.logout('Sesi tamat tempoh kerana tiada aktiviti.'); }, 20000);
-    if (Auth.restore()) this.shell(); else this.loginPage();
+    if (Awan.aktif) document.getElementById('app').innerHTML = '<p style="padding:24px">Menyambung ke pangkalan data awan…</p>';
+    if (await Auth.restore()) this.shell(); else this.loginPage();
   },
   temaAsal() { try { return localStorage.getItem('ailibtrack_tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { return 'light'; } },
   tema(t, render = true) {
@@ -57,6 +59,7 @@ const App = {
           <label>Kata laluan<input type="password" name="pw" required autocomplete="current-password"></label>
           <p id="login-err" class="err" role="alert"></p>
           <button class="btn primary block" type="submit">${ic('log-in')}Log Masuk</button>
+          ${Awan.aktif ? `<p class="small muted" style="margin:6px 0 0">Guru baharu? <a href="javascript:App.daftar()">Aktifkan akaun</a> menggunakan e-mel yang didaftarkan oleh Pentadbir. · <span class="badge b-ok">${ic('cloud')}Disambungkan ke awan</span></p>` : ''}
           <div class="demo-acc">
             <p><b>Akaun Data Demonstrasi</b> <small class="muted">(kata laluan: Demo@123)</small></p>
             <div class="row">
@@ -74,10 +77,24 @@ const App = {
       const d = UI.data(e.target);
       const err = document.getElementById('login-err');
       err.textContent = '';
+      const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
       try { await Auth.login(d.emel, d.pw); if (!location.hash) location.hash = '#/papan-pemuka'; this.shell(); }
       catch (x) { err.textContent = x.message; }
+      finally { b.disabled = false; }
     };
     UI.icons();
+  },
+  daftar() {
+    UI.modal({ tajuk: 'Aktifkan Akaun', isi: `<div class="form"><p class="note">Gunakan e-mel yang telah didaftarkan oleh Pentadbir Sistem sekolah anda. E-mel pengesahan mungkin dihantar ke peti masuk anda.</p><label>E-mel<input type="email" name="emel" autocomplete="username"></label><label>Kata laluan baharu<input type="password" name="pw" autocomplete="new-password"></label><label>Sahkan kata laluan<input type="password" name="sah" autocomplete="new-password"></label></div>`,
+      butang: [{ label: 'Aktifkan', kelas: 'primary', onClick: async (c, el) => {
+        const d = UI.data(el); wajib(d, [['emel', 'E-mel'], ['pw', 'Kata laluan']]);
+        Auth.semakDasar(d.pw); if (d.pw !== d.sah) throw new Error('Pengesahan kata laluan tidak sepadan.');
+        const { data, error } = await Awan.sb.auth.signUp({ email: d.emel.trim().toLowerCase(), password: d.pw, options: { emailRedirectTo: location.origin + location.pathname } });
+        if (error) throw new Error(/registered|exists/i.test(error.message) ? 'E-mel ini telah diaktifkan. Sila log masuk.' : error.message);
+        c();
+        if (data.session) { await Awan.sb.auth.signOut(); }
+        App.loginPage(data.session ? 'Akaun diaktifkan. Sila log masuk.' : 'Semak e-mel anda dan klik pautan pengesahan, kemudian log masuk.');
+      } }] });
   },
   isiDemo(emel) { const f = document.getElementById('f-login'); f.emel.value = emel; f.pw.value = 'Demo@123'; f.requestSubmit(); },
 
@@ -100,7 +117,7 @@ const App = {
       </header>
       <nav class="sidebar" aria-label="Menu utama">
         ${NAV.map(([k, l, i], n) => `<a href="#/${k}" data-r="${k}">${ic(i)}<span>${n + 1}. ${esc(l)}</span></a>`).join('')}
-        <div class="side-foot">${Config.demo() ? '<span class="tag-demo">Mod Demonstrasi</span>' : '<span class="badge b-ok">Mod Produksi</span>'}</div>
+        <div class="side-foot">${Config.demo() ? '<span class="tag-demo">Mod Demonstrasi</span>' : '<span class="badge b-ok">Mod Produksi</span>'}${Awan.aktif ? ' <span id="awan-st" class="badge b-ok">Awan: disegerak</span>' : ' <span class="badge">Data tempatan</span>'}</div>
       </nav>
       <div class="scrim" onclick="document.body.classList.remove('nav-open')"></div>
       <main class="main" id="view" tabindex="-1"></main>

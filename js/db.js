@@ -20,12 +20,17 @@ const DB = {
   KEY: 'ailibtrack_db_v1',
   d: null,
   load() {
+    if (Awan.aktif) { if (!this.d) this.d = Awan.kosong(); return; }
     try { this.d = JSON.parse(localStorage.getItem(this.KEY)); } catch (e) { this.d = null; }
     if (!this.d || !this.d.versi) { this.d = Seed.build(); this.save(); }
     TABLES.forEach(t => { if (!Array.isArray(this.d[t])) this.d[t] = []; });
     if (!this.d.global) this.d.global = { sesi_minit: 30, maks_cubaan: 5 };
   },
   save() {
+    if (Awan.aktif) {
+      try { localStorage.setItem('ailibtrack_global', JSON.stringify(this.d.global)); } catch (e) { /* abaikan */ }
+      return Awan.jadual();
+    }
     try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); }
     catch (e) { UI.toast('Storan pelayar penuh — sila eksport sandaran dan kosongkan log lama.', 'err'); }
   },

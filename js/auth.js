@@ -28,6 +28,7 @@ const Auth = {
     if (!pw || pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) throw new Error('Kata laluan mesti sekurang-kurangnya 8 aksara dan mengandungi huruf serta nombor.');
   },
   async migrate() {
+    if (Awan.aktif) return;
     let ubah = false;
     for (const u of DB.raw('pengguna')) if (u.kata_laluan_awal) { await this.setKataLaluan(u, u.kata_laluan_awal); ubah = true; }
     if (ubah) DB.save();
@@ -35,6 +36,15 @@ const Auth = {
 
   async login(emel, pw) {
     emel = String(emel || '').trim().toLowerCase();
+    if (Awan.aktif) {
+      const { error } = await Awan.sb.auth.signInWithPassword({ email: emel, password: pw });
+      if (error) {
+        if (/confirm/i.test(error.message)) throw new Error('E-mel belum disahkan. Sila klik pautan pengesahan dalam e-mel anda.');
+        if (error.status === 429 || /rate/i.test(error.message)) throw new Error('Terlalu banyak cubaan log masuk. Sila cuba semula sebentar lagi.');
+        throw new Error('E-mel atau kata laluan tidak sah.');
+      }
+      return this.lepasLoginAwan();
+    }
     const u = DB.raw('pengguna').find(x => x.emel.toLowerCase() === emel);
     const g = DB.d.global;
     if (!u || u.aktif === false) { await this.hash(pw, 'x'); throw new Error('E-mel atau kata laluan tidak sah.'); }
@@ -54,12 +64,35 @@ const Auth = {
     Audit.log('Log masuk', `${u.emel} (${u.peranan})`);
     return u;
   },
+  /** Mod awan: pautkan sesi Supabase kepada profil pengguna, muat data sekolah dan mula penyegerakan. */
+  async lepasLoginAwan(pulih) {
+    const { data: p, error } = await Awan.sb.from('profil').select('pengguna_id,sekolah_id,peranan').maybeSingle();
+    if (error) { await Awan.sb.auth.signOut(); throw new Error('Gagal menyemak profil: ' + error.message); }
+    if (!p) { await Awan.sb.auth.signOut(); throw new Error('Akaun ini belum didaftarkan oleh Pentadbir Sistem AI-LIBTRACK. Sila hubungi pentadbir sekolah anda.'); }
+    await Awan.muat();
+    const u = DB.raw('pengguna').find(x => x.id === p.pengguna_id);
+    if (!u || u.aktif === false) { await Awan.tamat(); throw new Error('Akaun anda tidak aktif. Sila hubungi Pentadbir Sistem.'); }
+    this.user = u;
+    if (!pulih) { u.log_masuk_terakhir = new Date().toISOString(); Audit.log('Log masuk', `${u.emel} (${u.peranan})`); }
+    this.touch(true);
+    Awan.langgan();
+    return u;
+  },
   touch(force) {
     if (!this.user) return;
     const s = { uid: this.user.id, tamat: Date.now() + DB.d.global.sesi_minit * 60000 };
     if (force || !this._t || Date.now() - this._t > 15000) { sessionStorage.setItem(this.SKEY, JSON.stringify(s)); this._t = Date.now(); }
   },
-  restore() {
+  async restore() {
+    if (Awan.aktif) {
+      try {
+        const { data } = await Awan.sb.auth.getSession();
+        if (!data.session) return false;
+        if (this.expired()) { await Awan.sb.auth.signOut(); return false; }
+        await this.lepasLoginAwan(true);
+        return true;
+      } catch (e) { console.error(e); return false; }
+    }
     try {
       const s = JSON.parse(sessionStorage.getItem(this.SKEY));
       if (!s || Date.now() > s.tamat) return false;
@@ -74,6 +107,7 @@ const Auth = {
     this.user = null;
     sessionStorage.removeItem(this.SKEY);
     Penjadual.henti();
+    if (Awan.aktif) Awan.tamat();
     location.hash = '';
     App.loginPage(sebab);
   },

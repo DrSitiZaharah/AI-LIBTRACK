@@ -362,6 +362,15 @@ const Tetapan = {
   async tukarPw() {
     try {
       const d = UI.data(document.getElementById('f-pw'));
+      if (Awan.aktif) {
+        Auth.semakDasar(d.baru);
+        if (d.baru !== d.sah) throw new Error('Pengesahan kata laluan tidak sepadan.');
+        const { error: e1 } = await Awan.sb.auth.signInWithPassword({ email: Auth.user.emel, password: d.lama });
+        if (e1) throw new Error('Kata laluan semasa tidak betul.');
+        const { error: e2 } = await Awan.sb.auth.updateUser({ password: d.baru });
+        if (e2) throw new Error('Gagal menukar kata laluan: ' + e2.message);
+        Audit.log('Kata laluan ditukar', ''); UI.toast('Kata laluan ditukar.'); return App.route();
+      }
       if ((await Auth.hash(d.lama, Auth.user.salt)) !== Auth.user.hash) throw new Error('Kata laluan semasa tidak betul.');
       Auth.semakDasar(d.baru);
       if (d.baru !== d.sah) throw new Error('Pengesahan kata laluan tidak sepadan.');
@@ -420,7 +429,7 @@ const Tetapan = {
     const u = id ? DB.raw('pengguna').find(x => x.id === id) : { peranan: 'GPM', sekolah_id: Auth.sekolahId(), aktif: true };
     UI.modal({ tajuk: id ? 'Sunting Pengguna' : 'Pengguna Baharu', isi: `<div class="form"><label>Nama<input name="nama" maxlength="100" value="${esc(u.nama || '')}"></label><label>E-mel<input type="email" name="emel" maxlength="120" value="${esc(u.emel || '')}"></label><label>Telefon<input name="telefon" maxlength="20" value="${esc(u.telefon || '')}"></label>
       <div class="f2"><label>Peranan<select name="peranan">${UI.pilihan(Object.entries(NAMA_PERANAN), u.peranan)}</select></label><label>Sekolah<select name="sekolah_id">${UI.pilihan(DB.raw('sekolah').map(s => [s.id, s.nama]), u.sekolah_id)}</select></label></div>
-      <label>${id ? 'Set semula kata laluan (biarkan kosong jika tiada perubahan)' : 'Kata laluan sementara'}<input type="password" name="pw" autocomplete="new-password"></label>
+      ${Awan.aktif ? `<p class="note">${ic('info')} Selepas disimpan, pengguna mengaktifkan akaun sendiri melalui pautan <b>Aktifkan akaun</b> di halaman log masuk menggunakan e-mel ini.</p>` : `<label>${id ? 'Set semula kata laluan (biarkan kosong jika tiada perubahan)' : 'Kata laluan sementara'}<input type="password" name="pw" autocomplete="new-password"></label>`}
       <label class="chk"><input type="checkbox" name="aktif" ${u.aktif !== false ? 'checked' : ''}> Akaun aktif</label>${id && u.kunci_hingga ? '<label class="chk"><input type="checkbox" name="buka"> Buka kunci akaun</label>' : ''}</div>`,
       butang: [{ label: 'Simpan', kelas: 'primary', onClick: async (c, el) => {
         Auth.perlu('pengguna.urus');
@@ -431,7 +440,7 @@ const Tetapan = {
         if (id === Auth.user.id && (!d.aktif || d.peranan !== 'ADMIN')) throw new Error('Anda tidak boleh menyahaktif atau menurunkan peranan akaun sendiri.');
         const pw = d.pw; delete d.pw; const buka = d.buka; delete d.buka;
         let rec = id ? DB.raw('pengguna').find(x => x.id === id) : null;
-        if (!rec) { if (!pw) throw new Error('Kata laluan sementara diperlukan.'); rec = { id: DB.uid('U'), dicipta: new Date().toISOString() }; DB.raw('pengguna').push(rec); }
+        if (!rec) { if (!pw && !Awan.aktif) throw new Error('Kata laluan sementara diperlukan.'); rec = { id: DB.uid('U'), dicipta: new Date().toISOString() }; DB.raw('pengguna').push(rec); }
         if (pw) { Auth.semakDasar(pw); await Auth.setKataLaluan(rec, pw); }
         Object.assign(rec, d); if (buka) { rec.kunci_hingga = null; rec.gagal = 0; }
         DB.save(); Audit.log(id ? 'Pengguna dikemas kini' : 'Pengguna dicipta', `${d.emel} (${d.peranan})`); c(); App.route();
@@ -473,6 +482,7 @@ const Tetapan = {
     r.onload = async () => {
       try {
         Auth.perlu('keselamatan.urus');
+        if (Awan.aktif) throw new Error('Pemulihan sandaran tidak tersedia dalam mod awan. Sandaran awan diurus oleh Supabase.');
         const d = JSON.parse(r.result);
         if (!d.versi || !Array.isArray(d.pengguna) || !Array.isArray(d.tugasan)) throw new Error('Fail sandaran tidak sah.');
         if (!await UI.sahkan('Pulihkan sandaran ini? Data semasa akan digantikan.', 'Pulihkan')) return;
@@ -481,7 +491,7 @@ const Tetapan = {
     };
     r.readAsText(f);
   },
-  async setSemula() { if (await UI.sahkan('Padam semua data tempatan dan jana semula Data Demonstrasi?', 'Set Semula')) { DB.reset(); await Auth.migrate(); Simulasi.s = null; Auth.user = null; sessionStorage.clear(); location.hash = ''; App.loginPage('Data Demonstrasi telah dijana semula.'); } },
+  async setSemula() { if (Awan.aktif) return UI.toast('Set semula Data Demonstrasi dalam mod awan dibuat oleh pentadbir melalui Supabase SQL Editor (fail supabase/awan.sql).', 'warn'); if (await UI.sahkan('Padam semua data tempatan dan jana semula Data Demonstrasi?', 'Set Semula')) { DB.reset(); await Auth.migrate(); Simulasi.s = null; Auth.user = null; sessionStorage.clear(); location.hash = ''; App.loginPage('Data Demonstrasi telah dijana semula.'); } },
   audit() {
     const L = DB.q('log_audit').sort((a, b) => b.masa.localeCompare(a.masa)).slice(0, 300);
     return kad('Log Audit Sistem', jadual(['Masa', 'Pengguna', 'Peranan', 'Tindakan', 'Butiran'], L.map(l => [fmtMasa(l.masa), esc(l.nama), esc(l.peranan), esc(l.tindakan), esc(l.butiran)])), `<span class="muted small">${L.length} rekod terkini</span>`, 'scroll-text');

@@ -84,3 +84,14 @@ Setiap tindakan direkod dalam `aktiviti_agen`: identiti agen, masa, sebab, data 
 9. **Tetapan → Keselamatan & Sandaran** (Pentadbir) → eksport sandaran / set semula Data Demonstrasi.
 
 > Nota: instrumen KPI dan pemberatnya ialah cadangan inovasi yang boleh dikonfigurasi, bukan standard rasmi KPM.
+
+## Mod Awan (Supabase) — data sebenar dikongsi
+
+Aplikasi kini disambungkan ke Supabase (`js/config.js`, kunci awam *publishable* sahaja).
+
+- **Log masuk sebenar** melalui Supabase Auth; akaun demo: `pgb@demo.ailibtrack.my`, `gpm@demo.ailibtrack.my`, `admin@demo.ailibtrack.my` (kata laluan `Demo@123`).
+- **Data dikongsi masa nyata**: perubahan oleh GPM terus kelihatan kepada PGB (Supabase Realtime) dan sebaliknya.
+- **Row Level Security**: setiap sekolah hanya boleh membaca/menulis data sendiri; GPM tidak boleh menukar peranan sendiri; pengguna tanpa log masuk tiada akses.
+- **Guru baharu**: Pentadbir mendaftarkan e-mel di *Tetapan → Pengguna*, kemudian guru klik **Aktifkan akaun** di halaman log masuk.
+- **Pasang / set semula pangkalan data**: jalankan `node tools/jana-sql-awan.js`, kemudian tampal `supabase/awan.sql` ke Supabase SQL Editor dan klik Run.
+- **Mod tempatan** (tanpa awan): tambah `?tempatan` pada URL.
