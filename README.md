@@ -95,3 +95,10 @@ Aplikasi kini disambungkan ke Supabase (`js/config.js`, kunci awam *publishable*
 - **Guru baharu**: Pentadbir mendaftarkan e-mel di *Tetapan → Pengguna*, kemudian guru klik **Aktifkan akaun** di halaman log masuk.
 - **Pasang / set semula pangkalan data**: jalankan `node tools/jana-sql-awan.js`, kemudian tampal `supabase/awan.sql` ke Supabase SQL Editor dan klik Run.
 - **Mod tempatan** (tanpa awan): tambah `?tempatan` pada URL.
+
+## AI Generatif (LLM sebenar)
+
+- Edge Function `supabase/functions/ai-agen` memanggil **Google Gemini** (atau **Groq**) — kunci disimpan sebagai Supabase secret (`GEMINI_API_KEY` / `GROQ_API_KEY`), tidak pernah dihantar ke pelayar.
+- Hanya pengguna log masuk yang mempunyai profil AI-LIBTRACK boleh menggunakannya; data yang dihantar ialah data agregat sekolah (tiada data peribadi murid).
+- Gunakan di **Pusat Kawalan Agentic AI → Pembantu AI Generatif**, atau butang **Huraian AI Generatif** dalam Analisis Prestasi / Ringkasan Eksekutif STRATEGI AI.
+- Pasang semula: `npx supabase functions deploy ai-agen --remote=<ref> --no-verify-jwt --use-api`

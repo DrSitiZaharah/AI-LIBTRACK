@@ -94,6 +94,15 @@ Pages['agen'] = {
         <div class="tools">${A.alat.map(t => `<code>${t}</code>`).join('')}</div>
         <div class="agent-a">${Auth.can('agen.jalan') ? aksi.map(([lab, fn]) => btn(lab, fn, 'sm')).join('') : ''}</div></section>`; }).join('')}</div>
 
+      <section class="card ai-card"><div class="card-h"><h2>${ic('sparkles')}Pembantu AI Generatif <small class="muted">(LLM sebenar — Groq / Gemini)</small></h2>${AI.ada() ? badge('Aktif', 'ok') : badge('Mod tempatan — tidak tersedia', 'neutral')}</div>
+        <p class="muted small">Agen menggunakan model bahasa besar untuk menghuraikan data sebenar sekolah anda. Hanya data agregat dihantar (tiada data peribadi murid). Jawapan ialah cadangan — keputusan akhir oleh PGB.</p>
+        <div class="row wrap">${CADANGAN_SOALAN.map(([ag, lab], i) => btn(esc(lab), `Agen.aiCadang(${i})`, 'sm ghost', 'wand-2')).join('')}</div>
+        <div class="form ai-tanya"><div class="f2"><label>Agen<select id="ai-agen">${UI.pilihan(['STRATEGI AI', 'PANTAU AI', 'URUS AI'])}</select></label><span></span></div>
+        <label>Soalan atau arahan anda<textarea id="ai-soalan" maxlength="1500" placeholder="Contoh: Apakah 3 tindakan paling penting minggu ini untuk mengurangkan tugasan tertangguh?"></textarea></label>
+        <div class="row">${btn('Tanya AI', 'Agen.aiTanya()', 'primary', 'send')}</div></div>
+        <div id="ai-jawapan" class="ai-jawapan"></div>
+      </section>
+
       <section class="card"><div class="card-h"><h2>${ic('workflow')}Simulasi Aliran Kerja Multi-Agen</h2><div class="row">
         ${btn(S ? 'Mula Semula' : 'Mula Simulasi', 'Agen.simMula()', 'sm ghost', 'play')}
         ${S && S.i < Simulasi.langkah.length ? (Simulasi.langkah[S.i].manual ? btn('Luluskan Intervensi (Tindakan PGB)', 'Agen.simLangkah()', 'sm gold', 'badge-check') : btn('Langkah Seterusnya', 'Agen.simLangkah()', 'sm primary', 'step-forward') + btn('Jalankan hingga kelulusan PGB', 'Agen.simAuto()', 'sm', 'fast-forward')) : ''}
@@ -132,13 +141,25 @@ const Agen = {
     const r = URUS.ringkasanBulanan();
     this.papar(`URUS AI — Ringkasan Operasi ${r.bulan}`, `<dl class="dl"><dt>Aktiviti bulan ini</dt><dd>${r.aktiviti} (${r.aktiviti_selesai} selesai)</dd><dt>Eviden baharu</dt><dd>${r.eviden_baru}</dd><dt>Tugasan disahkan</dt><dd>${r.tugasan_disahkan}</dd><dt>Isu dokumentasi terbuka</dt><dd>${r.isu_terbuka}</dd><dt>Bacaan NILAM</dt><dd>${r.bacaan_nilam}</dd><dt>Pinjaman</dt><dd>${esc(r.pinjaman)}</dd></dl>`);
   },
+  aiCadang(i) {
+    const [ag, , soalan] = CADANGAN_SOALAN[i];
+    document.getElementById('ai-agen').value = ag;
+    document.getElementById('ai-soalan').value = soalan;
+    this.aiTanya();
+  },
+  aiTanya() {
+    const soalan = document.getElementById('ai-soalan').value.trim();
+    if (!soalan) return UI.toast('Sila tulis soalan atau pilih cadangan soalan.', 'warn');
+    AI.isi('ai-jawapan', document.getElementById('ai-agen').value, soalan);
+  },
+  aiButang(elId, agen, tugas) { return `<div class="ai-modal"><div class="row">${btn('Huraian AI Generatif', `AI.isi('${elId}','${agen}',${esc(JSON.stringify(tugas))})`, 'sm gold', 'sparkles')}</div><div id="${elId}"></div></div>`; },
   strategiAnalisis() {
     const a = STRATEGI.analisis();
-    this.papar('STRATEGI AI — Analisis Prestasi Tugasan GPM', `<div class="stats s3">${stat('Kadar Penyelesaian', a.kadar + '%', 'percent', 'teal')}${stat('Tertangguh', a.tertangguh, 'alarm-clock', 'err')}${stat('Menunggu Pengesahan', a.menunggu, 'hourglass', 'gold')}</div>${this.faktaAndaian(a.fakta, a.andaian)}<h4>${ic('list-todo')} Cadangan Tindakan Susulan</h4><ul class="bul">${a.cadangan.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="note">${ic('info')} Keputusan akhir dibuat oleh PGB.</p>`);
+    this.papar('STRATEGI AI — Analisis Prestasi Tugasan GPM', (AI.ada() ? this.aiButang('ai-m1', 'STRATEGI AI', 'Huraikan analisis prestasi tugasan GPM ini: punca kemungkinan kelewatan, risiko utama, dan cadangan tindakan susulan yang khusus bagi setiap tugasan tertangguh.') : '') + `<div class="stats s3">${stat('Kadar Penyelesaian', a.kadar + '%', 'percent', 'teal')}${stat('Tertangguh', a.tertangguh, 'alarm-clock', 'err')}${stat('Menunggu Pengesahan', a.menunggu, 'hourglass', 'gold')}</div>${this.faktaAndaian(a.fakta, a.andaian)}<h4>${ic('list-todo')} Cadangan Tindakan Susulan</h4><ul class="bul">${a.cadangan.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="note">${ic('info')} Keputusan akhir dibuat oleh PGB.</p>`);
   },
   strategiEksekutif() {
     const r = STRATEGI.ringkasanEksekutif();
-    this.papar('STRATEGI AI — Ringkasan Eksekutif', this.faktaAndaian(r.fakta, r.andaian) + `<h4>${ic('list-todo')} Cadangan</h4><ul class="bul">${r.cadangan.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`);
+    this.papar('STRATEGI AI — Ringkasan Eksekutif', (AI.ada() ? this.aiButang('ai-m2', 'STRATEGI AI', 'Tulis ringkasan eksekutif yang padat untuk Pengetua/Guru Besar berdasarkan data ini, termasuk 3 keutamaan tindakan bulan ini.') : '') + this.faktaAndaian(r.fakta, r.andaian) + `<h4>${ic('list-todo')} Cadangan</h4><ul class="bul">${r.cadangan.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`);
   },
   simMula() { Simulasi.mula(); UI.toast('Simulasi dimulakan.'); App.route(); },
   async simLangkah() {

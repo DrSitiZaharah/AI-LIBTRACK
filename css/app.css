@@ -282,3 +282,13 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media print { .sidebar, .topbar, .page-act, .btn { display: none !important; } .shell { display: block; } }
+
+/* AI generatif */
+.ai-card { border-left: 4px solid var(--gold); }
+.row.wrap { flex-wrap: wrap; }
+.ai-tanya { margin-top: 10px; }
+.ai-jawapan:empty { display: none; }
+.ai-out { margin-top: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+.ai-out h4 { margin: 10px 0 4px; } .ai-out p { margin: 4px 0; }
+.ai-meta { color: var(--muted); font-size: 12px; border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 10px !important; }
+.ai-modal { margin-bottom: 12px; }
