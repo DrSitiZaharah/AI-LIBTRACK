@@ -79,7 +79,7 @@ Pages['agen'] = {
     const log = DB.q('aktiviti_agen').sort((a, b) => b.masa.localeCompare(a.masa));
     const kira = n => log.filter(l => l.agen === n);
     const AG = [
-      [PANTAU, 'radar', 'pantau', [['Jalankan Imbasan Sekarang', 'Agen.pantauImbas()'], ['Ringkasan Mingguan', 'Agen.pantauMingguan()']]],
+      [PANTAU, 'radar', 'pantau', [['Jalankan Imbasan Sekarang', 'Agen.pantauImbas()'], ['Ringkasan Mingguan', 'Agen.pantauMingguan()'], ...(Awan.aktif && ['PGB', 'ADMIN'].includes(Auth.user.peranan) ? [['Imbasan Pelayan (pg_cron)', 'Agen.pantauPelayan()']] : [])]],
       [URUS, 'folder-kanban', 'urus', [['Semak Kelengkapan Eviden', 'Agen.urusSemak()'], ['Ringkasan Operasi Bulanan', 'Agen.urusBulanan()'], ['Analisis Penggunaan PSS', 'PSS.analisis()'], ['Semak Koleksi', 'PSS.semakKoleksi()']]],
       [STRATEGI, 'brain', 'strategi', [['Analisis Prestasi', 'Agen.strategiAnalisis()'], ['Ringkasan Eksekutif', 'Agen.strategiEksekutif()'], ['Cadangan KPI', "location.hash='#/kpi'"]]],
     ];
@@ -127,6 +127,19 @@ const Agen = {
     const r = await PANTAU.imbas({ sebab: `Imbasan manual oleh ${Auth.user.nama}` });
     this.papar('PANTAU AI — Keputusan Imbasan', `<p><b>${r.dikesan}</b> tugasan tertangguh dikesan; <b>${r.jana.length}</b> peringatan/laporan baharu; <b>${r.dihentikan}</b> tugasan selesai/menunggu pengesahan (peringatan dihentikan).</p>${jadual(['Tugasan', 'Peringkat', 'Saluran', 'Penerima', 'Status'], r.jana.map(p => [esc(p.tugasan_id), esc(NAMA_PERINGKAT[p.peringkat]), badge(p.saluran, 'info'), esc(p.penerima), badge(p.status)]), 'Tiada peringatan baharu — semua peringkat semasa telah dihantar (pencegahan mesej berulang).')}`);
     App.route(); App.refreshBadge();
+  },
+  async pantauPelayan() {
+    try {
+      UI.toast('PANTAU AI sedang mengimbas di pelayan…');
+      const { data: ss } = await Awan.sb.auth.getSession();
+      const c = window.AILIBTRACK_AWAN;
+      const r = await fetch(`${c.url}/functions/v1/pantau-harian`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: c.kunci, Authorization: 'Bearer ' + ss.session.access_token }, body: '{}' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.ralat || `HTTP ${r.status}`);
+      const h = j.hasil[0] || {};
+      if (h.ralat) throw new Error(h.ralat);
+      this.papar('PANTAU AI — Imbasan di Pelayan', `<p>${ic('server')} Imbasan dijalankan oleh <b>Edge Function pantau-harian</b> — penjadual yang sama dijalankan automatik oleh <b>pg_cron setiap hari jam 8.00 pagi</b> walaupun tiada pengguna membuka aplikasi.</p><div class="stats s3">${stat('Tugasan tertangguh', h.dikesan ?? 0, 'alarm-clock', 'err')}${stat('Peringatan baharu', h.peringatan ?? 0, 'send', 'teal')}${stat('E-mel sebenar dihantar', h.dihantar ?? 0, 'mail-check', 'gold')}</div><p class="muted small">${h.peringatan ? 'Rekod baharu dipaparkan dalam menu Peringatan Pintar.' : 'Tiada peringatan baharu — semua peringkat semasa telah dikendalikan (pencegahan mesej berulang).'}${h.intervensi ? ` ${h.intervensi} cadangan intervensi menunggu kelulusan PGB.` : ''}</p>`);
+    } catch (e) { UI.toast('Gagal: ' + e.message, 'err'); }
   },
   pantauMingguan() {
     const r = PANTAU.ringkasanMingguan();

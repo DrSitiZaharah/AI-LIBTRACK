@@ -102,3 +102,10 @@ Aplikasi kini disambungkan ke Supabase (`js/config.js`, kunci awam *publishable*
 - Hanya pengguna log masuk yang mempunyai profil AI-LIBTRACK boleh menggunakannya; data yang dihantar ialah data agregat sekolah (tiada data peribadi murid).
 - Gunakan di **Pusat Kawalan Agentic AI → Pembantu AI Generatif**, atau butang **Huraian AI Generatif** dalam Analisis Prestasi / Ringkasan Eksekutif STRATEGI AI.
 - Pasang semula: `npx supabase functions deploy ai-agen --remote=<ref> --no-verify-jwt --use-api`
+
+## Penjadual Pelayan (pg_cron)
+
+- Edge Function `pantau-harian` menjalankan PANTAU AI di pelayan **setiap hari jam 8.00 pagi (waktu Malaysia)** melalui `pg_cron` — walaupun tiada pengguna membuka aplikasi.
+- Peraturan sama seperti dalam aplikasi (AWAL, HARI_AKHIR, LEWAT3, LEWAT7, LEWAT14), pencegahan pendua `kunci_unik`, persetujuan penerima, e-mel sebenar hanya dalam Mod Produksi.
+- Dilindungi oleh secret `CRON_SECRET`; PGB/Pentadbir juga boleh menjalankannya secara manual: *Pusat Kawalan Agentic AI → PANTAU AI → Imbasan Pelayan (pg_cron)*.
+- E-mel dihantar melalui Gmail (`GMAIL_USER`, `GMAIL_APP_PASSWORD` sebagai Supabase secrets) — modul `supabase/functions/_shared/emel.ts`.
