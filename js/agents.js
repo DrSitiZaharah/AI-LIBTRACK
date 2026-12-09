@@ -52,9 +52,19 @@ const Notifier = {
     const kiraan = DB.q('peringatan', p => p.penerima_id === penerima.id && p.masa.slice(0, 10) === hari && /DIHANTAR|SIMULASI/.test(p.status)).length;
     if (kiraan >= cfg.had_harian) return DB.insert('peringatan', { ...rec, status: 'DISEKAT: Had harian dicapai' });
     // 4. Penghantaran: hanya melalui backend (kunci API disimpan di pelayan). Mod demonstrasi tidak menghantar mesej sebenar.
-    const aktif = cfg.mod === 'produksi' && cfg.backend_url && (saluran === 'whatsapp' ? cfg.wa_aktif : cfg.emel_aktif) && !Simulasi.aktif;
+    const aktif = cfg.mod === 'produksi' && (Awan.aktif || cfg.backend_url) && (saluran === 'whatsapp' ? cfg.wa_aktif : cfg.emel_aktif) && !Simulasi.aktif;
     if (!aktif) return DB.insert('peringatan', { ...rec, status: 'SIMULASI — tidak dihantar' });
     const row = DB.insert('peringatan', { ...rec, status: 'MENGHANTAR' });
+    if (Awan.aktif) {
+      // Mod awan: penghantaran sebenar melalui Edge Function hantar-notifikasi (kunci API di pelayan).
+      try {
+        const j = await Penghantar.hantar({ saluran, penerima_id: penerima.id, subjek: subjek || `[AI-LIBTRACK] ${tugasan ? tugasan.nama : 'Notifikasi'}`, mesej, kunci_unik });
+        DB.update('peringatan', row.id, { status: 'DIHANTAR', id_mesej_luar: j.id_mesej || null, cubaan: 1 });
+      } catch (e) {
+        DB.update('peringatan', row.id, { status: e.status === 'PENDUA' ? 'DIHANTAR (pendua dihalang pelayan)' : e.status === 'DISEKAT' ? 'DISEKAT: ' + e.message : 'GAGAL', ralat: e.message, cubaan: 1 });
+      }
+      return row;
+    }
     let ralat = '';
     for (let cubaan = 1; cubaan <= 3; cubaan++) {
       try {
@@ -74,6 +84,26 @@ const Notifier = {
     }
     DB.update('peringatan', row.id, { status: 'GAGAL', ralat, cubaan: 3 });
     return row;
+  },
+};
+
+/* Penghantar sebenar (mod awan) — memanggil Edge Function hantar-notifikasi. */
+const Penghantar = {
+  async hantar(body) {
+    const { data: s } = await Awan.sb.auth.getSession();
+    if (!s.session) throw new Error('Sesi tamat.');
+    const c = window.AILIBTRACK_AWAN;
+    let r;
+    try {
+      r = await fetch(`${c.url}/functions/v1/hantar-notifikasi`, {
+        method: 'POST', signal: AbortSignal.timeout(30000),
+        headers: { 'Content-Type': 'application/json', apikey: c.kunci, Authorization: 'Bearer ' + s.session.access_token },
+        body: JSON.stringify(body),
+      });
+    } catch (e) { throw new Error('Pelayan notifikasi tidak dapat dicapai.'); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.ralat || `HTTP ${r.status}`); e.status = j.status; throw e; }
+    return j;
   },
 };
 

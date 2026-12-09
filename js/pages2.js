@@ -191,7 +191,7 @@ Pages['peringatan'] = {
           <dt>Imbasan terakhir</dt><dd>${fmtT(c.pantau_terakhir)}</dd>
           <dt>Mod</dt><dd>${c.mod === 'produksi' ? badge('Produksi', 'ok') : badge('Demonstrasi — tiada penghantaran sebenar', 'gold')}</dd>
           <dt>WhatsApp Business Cloud API</dt><dd>${c.mod === 'produksi' && c.wa_aktif ? badge('Aktif melalui backend', 'ok') : badge('Tidak aktif', 'neutral')} <small class="muted">Templat: ${esc(c.wa_templat)}</small></dd>
-          <dt>E-mel transaksi</dt><dd>${c.mod === 'produksi' && c.emel_aktif ? badge('Aktif melalui backend', 'ok') : badge('Tidak aktif', 'neutral')}</dd>
+          <dt>E-mel transaksi</dt><dd>${c.mod === 'produksi' && c.emel_aktif ? badge('Aktif (Brevo)', 'ok') : badge('Tidak aktif', 'neutral')}</dd>
           <dt>Had harian / penerima</dt><dd>${c.had_harian} mesej</dd></dl>
           <p class="note">${ic('shield')} Kunci API disimpan di pelayan (Supabase Edge Functions). Pelayar tidak pernah memegang kunci WhatsApp atau e-mel. Penjadual pelayar berjalan semasa aplikasi dibuka; mod produksi menggunakan pg_cron.</p>`, '', 'server')}
       </div>
@@ -374,11 +374,11 @@ const Tetapan = {
   tab(k) { PS.tetapan = k; App.route(); },
   profil() {
     const u = Auth.user;
-    return `<div class="grid g2">${kad('Maklumat Profil', `<div class="form" id="f-prof"><label>Nama<input name="nama" maxlength="100" value="${esc(u.nama)}"></label><label>E-mel<input type="email" value="${esc(u.emel)}" disabled></label><label>Telefon (WhatsApp)<input name="telefon" maxlength="20" value="${esc(u.telefon || '')}" placeholder="+60xxxxxxxxx"></label><label>Peranan<input value="${esc(NAMA_PERANAN[u.peranan])}" disabled></label>${btn('Simpan Profil', 'Tetapan.simpanProfil()', 'primary')}</div>`)}
+    return `<div class="grid g2">${kad('Maklumat Profil', `<div class="form" id="f-prof"><label>Nama<input name="nama" maxlength="100" value="${esc(u.nama)}"></label><label>E-mel<input type="email" value="${esc(u.emel)}" disabled></label><label>E-mel penerima notifikasi <small class="muted">(jika berbeza daripada e-mel log masuk)</small><input type="email" name="emel_notifikasi" maxlength="120" value="${esc(u.emel_notifikasi || '')}" placeholder="${esc(u.emel)}"></label><label>Telefon (WhatsApp)<input name="telefon" maxlength="20" value="${esc(u.telefon || '')}" placeholder="+60xxxxxxxxx"></label><label>Peranan<input value="${esc(NAMA_PERANAN[u.peranan])}" disabled></label>${btn('Simpan Profil', 'Tetapan.simpanProfil()', 'primary')}</div>`)}
       ${kad('Tukar Kata Laluan', `<div class="form" id="f-pw"><label>Kata laluan semasa<input type="password" name="lama" autocomplete="current-password"></label><label>Kata laluan baharu<input type="password" name="baru" autocomplete="new-password"></label><label>Sahkan kata laluan baharu<input type="password" name="sah" autocomplete="new-password"></label>${btn('Tukar Kata Laluan', 'Tetapan.tukarPw()', 'primary')}</div>`)}</div>`;
   },
   simpanProfil() {
-    try { const d = UI.data(document.getElementById('f-prof')); wajib(d, [['nama', 'Nama']]); if (d.telefon && !/^\+?\d{9,15}$/.test(d.telefon)) throw new Error('Format telefon tidak sah (contoh: +60123456789).'); Object.assign(Auth.user, d); DB.save(); Audit.log('Profil dikemas kini', ''); UI.toast('Profil disimpan.'); App.shell(); } catch (e) { UI.toast(e.message, 'err'); }
+    try { const d = UI.data(document.getElementById('f-prof')); wajib(d, [['nama', 'Nama']]); if (d.telefon && !/^\+?\d{9,15}$/.test(d.telefon)) throw new Error('Format telefon tidak sah (contoh: +60123456789).'); if (d.emel_notifikasi && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.emel_notifikasi)) throw new Error('Format e-mel notifikasi tidak sah.'); d.emel_notifikasi = (d.emel_notifikasi || '').trim().toLowerCase(); Object.assign(Auth.user, d); DB.save(); Audit.log('Profil dikemas kini', ''); UI.toast('Profil disimpan.'); App.shell(); } catch (e) { UI.toast(e.message, 'err'); }
   },
   async tukarPw() {
     try {
@@ -416,25 +416,43 @@ const Tetapan = {
     const c = Config.get();
     return `<div class="grid g2">${kad('Mod & Backend', `<div class="form" id="f-int">
       <label>Mod sistem<select name="mod">${UI.pilihan([['demo', 'Demonstrasi (tiada penghantaran sebenar)'], ['produksi', 'Produksi (hantar melalui backend)']], c.mod)}</select></label>
-      <label>URL Supabase Edge Functions<input name="backend_url" placeholder="https://xxxx.supabase.co/functions/v1" value="${esc(c.backend_url)}"></label>
-      <label>Kunci awam (anon key) Supabase<input name="anon_key" value="${esc(c.anon_key)}" placeholder="Kunci awam sahaja — JANGAN masukkan kunci rahsia"></label>
+      ${Awan.aktif ? `<p class="note">${ic('cloud')} Disambungkan ke backend Supabase secara automatik (Edge Functions <code>hantar-notifikasi</code> & <code>ai-agen</code>).</p>` : `<label>URL Supabase Edge Functions<input name="backend_url" placeholder="https://xxxx.supabase.co/functions/v1" value="${esc(c.backend_url)}"></label>
+      <label>Kunci awam (anon key) Supabase<input name="anon_key" value="${esc(c.anon_key)}" placeholder="Kunci awam sahaja — JANGAN masukkan kunci rahsia"></label>`}
       <label class="chk"><input type="checkbox" name="wa_aktif" ${c.wa_aktif ? 'checked' : ''}> Aktifkan WhatsApp Business Cloud API</label>
       <label>Nama templat WhatsApp diluluskan<input name="wa_templat" value="${esc(c.wa_templat)}"></label>
-      <label class="chk"><input type="checkbox" name="emel_aktif" ${c.emel_aktif ? 'checked' : ''}> Aktifkan e-mel transaksi (Gmail API / Resend)</label>
+      <label class="chk"><input type="checkbox" name="emel_aktif" ${c.emel_aktif ? 'checked' : ''}> Aktifkan e-mel transaksi (Brevo)</label>
       <label>Alamat pengirim e-mel<input name="emel_pengirim" type="email" value="${esc(c.emel_pengirim)}"></label>
       <label>Had mesej harian setiap penerima<input type="number" min="1" max="50" name="had_harian" value="${c.had_harian}"></label>
-      ${btn('Simpan Integrasi', 'Tetapan.simpanInt()', 'primary')}${btn('Uji Sambungan Backend', 'Tetapan.uji()', 'ghost')}</div>`, '', 'plug')}
+      ${btn('Simpan Integrasi', 'Tetapan.simpanInt()', 'primary')}${Awan.aktif ? btn('Hantar E-mel Ujian kepada Saya', 'Tetapan.ujiEmel()', 'ghost', 'mail-check') : btn('Uji Sambungan Backend', 'Tetapan.uji()', 'ghost')}</div>`, '', 'plug')}
       ${kad('Panduan Keselamatan Integrasi', `<ul class="bul"><li>Token WhatsApp Cloud API, ID nombor telefon, rahsia webhook dan kunci e-mel disimpan sebagai <b>Supabase secrets</b> — bukan dalam pelayar.</li><li>Backend menyemak persetujuan, pencegahan pendua (kunci_unik) dan had harian sebelum menghantar.</li><li>Webhook <code>webhook-whatsapp</code> mengesahkan tandatangan <code>X-Hub-Signature-256</code> dan identiti nombor penerima.</li><li>Gunakan templat mesej yang diluluskan Meta sahaja. Automasi WhatsApp Web tidak rasmi tidak digunakan.</li><li>Lihat <code>supabase/README-INTEGRASI.md</code> untuk langkah pemasangan.</li></ul>`, '', 'lock')}</div>`;
   },
   simpanInt() {
     try {
       Auth.perlu('integrasi.urus');
       const d = UI.data(document.getElementById('f-int'));
+      if (Awan.aktif) { delete d.backend_url; delete d.anon_key; }
       if (d.backend_url && !/^https:\/\//.test(d.backend_url)) throw new Error('URL backend mesti menggunakan HTTPS.');
-      if (/service_role/i.test(atobSafe(d.anon_key))) throw new Error('Kunci service_role dikesan — JANGAN simpan kunci rahsia dalam pelayar. Gunakan anon key sahaja.');
-      if (d.mod === 'produksi' && !d.backend_url) throw new Error('Mod produksi memerlukan URL backend.');
+      if (d.anon_key && /service_role/i.test(atobSafe(d.anon_key))) throw new Error('Kunci service_role dikesan — JANGAN simpan kunci rahsia dalam pelayar. Gunakan anon key sahaja.');
+      if (d.mod === 'produksi' && !d.backend_url && !Awan.aktif) throw new Error('Mod produksi memerlukan URL backend.');
       Config.set(d); Audit.log('Integrasi dikemas kini', `mod=${d.mod}, wa=${d.wa_aktif}, emel=${d.emel_aktif}`); UI.toast('Tetapan integrasi disimpan.'); App.route();
     } catch (e) { UI.toast(e.message, 'err'); }
+  },
+  async ujiEmel() {
+    const u = Auth.user;
+    try {
+      UI.toast('Menghantar e-mel ujian…');
+      const j = await Penghantar.hantar({ saluran: 'emel', penerima_id: u.id, ujian: true, kunci_unik: 'ujian:' + Date.now(),
+        subjek: '[AI-LIBTRACK] E-mel Ujian', mesej: `Tuan/Puan ${u.nama},
+
+Ini ialah e-mel ujian daripada sistem AI-LIBTRACK.
+Jika anda menerima e-mel ini, penghantaran e-mel sebenar telah berfungsi dengan jayanya.
+
+Masa: ${fmtMasa(new Date().toISOString())}
+
+PANTAU AI
+Sistem AI-LIBTRACK` });
+      Audit.log('E-mel ujian dihantar', j.ke); UI.toast(`E-mel ujian dihantar ke ${j.ke}. Semak peti masuk (dan folder Spam).`);
+    } catch (e) { UI.toast('Gagal: ' + e.message, 'err'); }
   },
   async uji() {
     const c = Config.get();
