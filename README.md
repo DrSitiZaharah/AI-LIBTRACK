@@ -106,7 +106,7 @@ Pengguna memilih mod di halaman log masuk (pilihan disimpan dalam peranti):
 | **Luar Talian** | Pelayar peranti ini sahaja (tidak dikongsi) | Simulasi | Tidak perlu |
 
 - `sw.js` (service worker) menyimpan fail aplikasi & pustaka CDN supaya aplikasi boleh dibuka tanpa internet.
-- Dalam Talian: jika internet terputus selepas log masuk, perubahan disimpan dalam peranti (`ailibtrack_awan_cache`) dan disegerak automatik apabila internet kembali (rekod terakhir disimpan menang). Salinan dipadam apabila log keluar.
+- Dalam Talian: jika internet terputus selepas log masuk, perubahan disimpan dalam peranti (`ailibtrack_awan_cache`) dan disegerakkan secara automatik apabila internet kembali (rekod terakhir disimpan menang). Salinan dipadam apabila log keluar.
 - Tiada internet semasa aplikasi dibuka dan tiada sesi tersimpan → aplikasi beralih ke Luar Talian secara automatik.
 
 ## Tema

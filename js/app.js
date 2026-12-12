@@ -63,7 +63,7 @@ const App = {
     return `<div class="login-tetapan"><b>${ic('wifi')}Mod sambungan</b>${ket}<div class="mod-sambung" role="radiogroup" aria-label="Mod sambungan">
       <button type="button" role="radio" aria-checked="${awan}" class="${awan ? 'on' : ''}" onclick="App.tukarMod('awan')"><b>${ic('cloud')}Dalam Talian</b><small>Data dikongsi PGB–GPM, AI &amp; e-mel sebenar</small></button>
       <button type="button" role="radio" aria-checked="${!awan}" class="${awan ? '' : 'on'}" onclick="App.tukarMod('tempatan')"><b>${ic('hard-drive')}Luar Talian</b><small>Tanpa internet — data dalam peranti ini</small></button>
-    </div><p class="mod-ket">${awan ? 'Jika internet terputus selepas log masuk, kerja anda disimpan dalam peranti dan disegerak semula secara automatik.' : 'Data Luar Talian disimpan dalam pelayar peranti ini sahaja dan tidak dikongsi dengan pengguna lain.'}</p></div>`;
+    </div><p class="mod-ket">${awan ? 'Jika internet terputus selepas log masuk, kerja anda disimpan dalam peranti dan disegerakkan secara automatik apabila internet kembali.' : 'Data Luar Talian disimpan dalam pelayar peranti ini sahaja dan tidak dikongsi dengan pengguna lain.'}</p></div>`;
   },
   tukarMod(m) {
     if ((m === 'awan') === Awan.aktif) return;
@@ -154,7 +154,7 @@ const App = {
       </header>
       <nav class="sidebar" aria-label="Menu utama">
         ${NAV.map(([k, l, i], n) => `<a href="#/${k}" data-r="${k}">${ic(i)}<span>${n + 1}. ${esc(l)}</span></a>`).join('')}
-        <div class="side-foot">${Config.demo() ? '<span class="tag-demo">Mod Demonstrasi</span>' : '<span class="badge b-ok">Mod Produksi</span>'}${Awan.aktif ? ' <span id="awan-st" class="badge b-ok">Awan: disegerak</span>' : ' <span class="badge">Luar Talian: data peranti</span>'}</div>
+        <div class="side-foot">${Config.demo() ? '<span class="tag-demo">Mod Demonstrasi</span>' : '<span class="badge b-ok">Mod Produksi</span>'}${Awan.aktif ? ' <span id="awan-st" class="badge b-ok">Awan: disegerakkan</span>' : ' <span class="badge">Luar Talian: data peranti</span>'}</div>
       </nav>
       <div class="scrim" onclick="document.body.classList.remove('nav-open')"></div>
       <main class="main" id="view" tabindex="-1"></main>

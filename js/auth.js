@@ -93,7 +93,7 @@ const Auth = {
     if (!u) throw new Error('Profil pengguna tidak ditemui dalam salinan peranti.');
     this.user = u;
     this.touch(true);
-    setTimeout(() => UI.toast('Tiada internet — anda bekerja secara luar talian. Perubahan akan disegerak apabila internet kembali.', 'warn'), 300);
+    setTimeout(() => UI.toast('Tiada internet — anda bekerja secara luar talian. Perubahan akan disegerakkan apabila internet kembali.', 'warn'), 300);
     return u;
   },
   touch(force) {
