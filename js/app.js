@@ -15,12 +15,20 @@ const NAV = [
   ['laporan', 'Penjanaan Laporan', 'file-bar-chart'],
   ['tetapan', 'Tetapan Sistem', 'settings'],
 ];
+const TEMA = [
+  { id: 'klasik', nama: 'Terang Klasik', mod: 'light', w: ['#f2f5f9', '#0f2a4a', '#0d9488'] },
+  { id: 'lautan', nama: 'Biru Lautan', mod: 'light', w: ['#eef5fb', '#0c2d57', '#0369a1'] },
+  { id: 'mawar', nama: 'Mawar Lembut', mod: 'light', w: ['#fbf3f7', '#4a1d3f', '#be185d'] },
+  { id: 'gelap', nama: 'Gelap Malam', mod: 'dark', w: ['#0b1320', '#121d2e', '#2dd4bf'] },
+  { id: 'hutan', nama: 'Hutan Malam', mod: 'dark', w: ['#07130d', '#0e1f17', '#34d399'] },
+];
 const LOGO = `<svg viewBox="0 0 40 40" class="logo-svg" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--teal)"/><path d="M10 11h7a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5H10z M30 11h-7a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5H30z" fill="#fff"/><circle cx="30" cy="30" r="6" fill="var(--gold)"/><path d="M27.5 30l1.8 1.8 3.2-3.4" stroke="#0f2a4a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`;
 
 const App = {
   charts: [],
   async init() {
     this.tema(this.temaAsal(), false);
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Service worker gagal didaftarkan:', e));
     Awan.init();
     DB.load();
     await Auth.migrate();
@@ -30,11 +38,39 @@ const App = {
     if (Awan.aktif) document.getElementById('app').innerHTML = '<p style="padding:24px">Menyambung ke pangkalan data awan…</p>';
     if (await Auth.restore()) this.shell(); else this.loginPage();
   },
-  temaAsal() { try { return localStorage.getItem('ailibtrack_tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (e) { return 'light'; } },
+  temaAsal() { try { return localStorage.getItem('ailibtrack_tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'gelap' : 'klasik'); } catch (e) { return 'klasik'; } },
   tema(t, render = true) {
-    document.documentElement.dataset.theme = t;
-    try { localStorage.setItem('ailibtrack_tema', t); } catch (e) { /* abaikan */ }
+    t = { light: 'klasik', dark: 'gelap' }[t] || t;
+    const T = TEMA.find(x => x.id === t) || TEMA[0];
+    const h = document.documentElement;
+    h.dataset.theme = T.mod; h.dataset.palet = T.id;
+    try { localStorage.setItem('ailibtrack_tema', T.id); } catch (e) { /* abaikan */ }
+    document.querySelectorAll('.tema-pilih button').forEach(b => { const on = b.dataset.tema === T.id; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     if (render && Auth.user) this.route();
+  },
+  /** Lima pilihan tema (terang & gelap) sebagai butang radio. */
+  pemilihTema() {
+    const kini = document.documentElement.dataset.palet;
+    return `<div class="tema-pilih" role="radiogroup" aria-label="Pilihan tema">${TEMA.map(t => `<button type="button" role="radio" data-tema="${t.id}" aria-checked="${t.id === kini}" class="${t.id === kini ? 'on' : ''}" onclick="App.tema('${t.id}')"><span class="sw">${t.w.map(c => `<i style="background:${c}"></i>`).join('')}</span>${t.nama}<small>${t.mod === 'dark' ? 'Gelap' : 'Terang'}</small></button>`).join('')}</div>`;
+  },
+  bukaTema() { UI.modal({ tajuk: 'Pilih Tema Paparan', isi: `<div class="tema-modal">${this.pemilihTema()}</div>` }); },
+  /** Pemilih mod sambungan: Dalam Talian (awan) atau Luar Talian (data dalam peranti). */
+  pemilihMod() {
+    if (!Awan.boleh()) return '';
+    const awan = Awan.aktif;
+    const ket = Awan.sebab === 'tiada-internet' ? `<p class="note">${ic('wifi-off')} Tiada sambungan internet dikesan — sistem dibuka dalam Mod Luar Talian.</p>`
+      : (awan && !navigator.onLine ? `<p class="note">${ic('wifi-off')} Tiada sambungan internet — pilih <b>Luar Talian</b> untuk log masuk tanpa internet.</p>` : '');
+    return `<div class="login-tetapan"><b>${ic('wifi')}Mod sambungan</b>${ket}<div class="mod-sambung" role="radiogroup" aria-label="Mod sambungan">
+      <button type="button" role="radio" aria-checked="${awan}" class="${awan ? 'on' : ''}" onclick="App.tukarMod('awan')"><b>${ic('cloud')}Dalam Talian</b><small>Data dikongsi PGB–GPM, AI &amp; e-mel sebenar</small></button>
+      <button type="button" role="radio" aria-checked="${!awan}" class="${awan ? '' : 'on'}" onclick="App.tukarMod('tempatan')"><b>${ic('hard-drive')}Luar Talian</b><small>Tanpa internet — data dalam peranti ini</small></button>
+    </div><p class="mod-ket">${awan ? 'Jika internet terputus selepas log masuk, kerja anda disimpan dalam peranti dan disegerak semula secara automatik.' : 'Data Luar Talian disimpan dalam pelayar peranti ini sahaja dan tidak dikongsi dengan pengguna lain.'}</p></div>`;
+  },
+  tukarMod(m) {
+    if ((m === 'awan') === Awan.aktif) return;
+    if (m === 'awan' && !navigator.onLine) return UI.toast('Tiada sambungan internet. Sambung ke internet dahulu untuk Mod Dalam Talian.', 'warn');
+    try { localStorage.setItem('ailibtrack_sambungan', m); } catch (e) { /* abaikan */ }
+    const u = new URL(location.href); u.searchParams.delete('tempatan'); u.hash = '';
+    location.replace(u.toString());
   },
 
   loginPage(mesej) {
@@ -59,7 +95,7 @@ const App = {
           <label>Kata laluan<input type="password" name="pw" required autocomplete="current-password"></label>
           <p id="login-err" class="err" role="alert"></p>
           <button class="btn primary block" type="submit">${ic('log-in')}Log Masuk</button>
-          ${Awan.aktif ? `<p class="small muted" style="margin:6px 0 0">Guru baharu? <a href="javascript:App.daftar()">Aktifkan akaun</a> menggunakan e-mel yang didaftarkan oleh Pentadbir. · <span class="badge b-ok">${ic('cloud')}Disambungkan ke awan</span></p>` : ''}
+          ${Awan.aktif ? `<p class="small muted" style="margin:6px 0 0">Guru baharu? <a href="javascript:App.daftar()">Aktifkan akaun</a> menggunakan e-mel yang didaftarkan oleh Pentadbir.</p>` : ''}
           <div class="demo-acc">
             <p><b>Akaun Data Demonstrasi</b> <small class="muted">(kata laluan: Demo@123)</small></p>
             <div class="row">
@@ -69,7 +105,8 @@ const App = {
             </div>
           </div>
         </form>
-        <button class="btn ghost sm tema-btn" onclick="App.tema(document.documentElement.dataset.theme==='dark'?'light':'dark')">${ic('sun-moon')}Tukar tema</button>
+        ${this.pemilihMod()}
+        <div class="login-tetapan"><b>${ic('palette')}Tema paparan</b>${this.pemilihTema()}</div>
       </section>
     </main>`;
     document.getElementById('f-login').onsubmit = async e => {
@@ -109,7 +146,7 @@ const App = {
         <div class="school">${ic('school')}<span>${esc(sek ? sek.nama : '')}</span></div>
         <div class="top-r">
           <span class="today">${ic('calendar')}${tarikhPenuh()}</span>
-          <button class="icon-btn" onclick="App.tema(document.documentElement.dataset.theme==='dark'?'light':'dark')" aria-label="Tukar tema">${ic('sun-moon')}</button>
+          <button class="icon-btn" onclick="App.bukaTema()" aria-label="Pilih tema" title="Pilih tema">${ic('palette')}</button>
           <div class="notif-w"><button class="icon-btn" id="bell" onclick="App.notif()" aria-label="Notifikasi">${ic('bell')}<span class="dotc" id="nbadge" hidden></span></button><div id="npanel" class="npanel" hidden></div></div>
           <div class="profile"><div class="avatar">${esc(u.nama.split(' ').filter(w => !/^(encik|puan|cik|tuan|haji|hajah)$/i.test(w))[0][0] || 'U')}</div><div class="pn"><b>${esc(u.nama)}</b><small>${esc(NAMA_PERANAN[u.peranan])}</small></div></div>
           <button class="btn sm ghost" onclick="Auth.logout()">${ic('log-out')}<span class="hide-sm">Log Keluar</span></button>
@@ -117,13 +154,14 @@ const App = {
       </header>
       <nav class="sidebar" aria-label="Menu utama">
         ${NAV.map(([k, l, i], n) => `<a href="#/${k}" data-r="${k}">${ic(i)}<span>${n + 1}. ${esc(l)}</span></a>`).join('')}
-        <div class="side-foot">${Config.demo() ? '<span class="tag-demo">Mod Demonstrasi</span>' : '<span class="badge b-ok">Mod Produksi</span>'}${Awan.aktif ? ' <span id="awan-st" class="badge b-ok">Awan: disegerak</span>' : ' <span class="badge">Data tempatan</span>'}</div>
+        <div class="side-foot">${Config.demo() ? '<span class="tag-demo">Mod Demonstrasi</span>' : '<span class="badge b-ok">Mod Produksi</span>'}${Awan.aktif ? ' <span id="awan-st" class="badge b-ok">Awan: disegerak</span>' : ' <span class="badge">Luar Talian: data peranti</span>'}</div>
       </nav>
       <div class="scrim" onclick="document.body.classList.remove('nav-open')"></div>
       <main class="main" id="view" tabindex="-1"></main>
     </div>`;
     this.route();
     this.refreshBadge();
+    if (Awan.aktif) Awan.status(Awan.luar ? 'luar' : (Awan._st || 'ok'));
     Penjadual.mula();
   },
 

@@ -6,6 +6,7 @@
   --info: #1d4ed8; --info-bg: #dbeafe; --c-neutral: #94a3b8; --neutral-bg: #eef2f6; --gold-bg: #fbf3d6; --gold-tx: #8a6a07;
   --shadow: 0 1px 2px rgba(15,42,74,.05), 0 6px 20px rgba(15,42,74,.06); --r: 14px;
   --side: #0f2a4a; --side-tx: #c9d6e6;
+  --hero-1: #1d4f86; --hero-2: #0f2a4a; --hero-3: #0b3d47; --hero-4: #0d9488;
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -14,7 +15,24 @@
   --ok: #4ade80; --ok-bg: #12301f; --warn: #fbbf24; --warn-bg: #3a2a0c; --err: #f87171; --err-bg: #3b1515;
   --info: #93c5fd; --info-bg: #15294a; --c-neutral: #64748b; --neutral-bg: #1d2a3d; --gold-bg: #33290d; --gold-tx: #f0cf6b;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25); --side: #08121f; --side-tx: #aebdd0;
+  --hero-1: #1d3a5f; --hero-2: #08121f; --hero-3: #0b2a33; --hero-4: #0f766e;
   color-scheme: dark;
+}
+/* Palet tambahan (data-palet) di atas asas cerah / gelap */
+[data-palet="lautan"] {
+  --navy: #0c2d57; --navy-2: #1e5fae; --teal: #0369a1; --teal-2: #0ea5e9; --gold: #f59e0b; --gold-soft: #fdf0d5;
+  --bg: #eef5fb; --surface-2: #f4f9fd; --border: #d5e3f0; --side: #0c2d57; --side-tx: #c7dcf2;
+  --hero-1: #1e5fae; --hero-2: #0c2d57; --hero-3: #0b3a66; --hero-4: #0ea5e9;
+}
+[data-palet="mawar"] {
+  --navy: #4a1d3f; --navy-2: #9d3c78; --teal: #be185d; --teal-2: #ec4899; --gold: #d4a017; --gold-soft: #f8ecd0;
+  --bg: #fbf3f7; --surface-2: #fdf7fa; --border: #f0dae5; --text: #2d1b26; --muted: #77606d; --neutral-bg: #f6eaf0;
+  --side: #4a1d3f; --side-tx: #f1d4e4; --hero-1: #9d3c78; --hero-2: #4a1d3f; --hero-3: #5e2350; --hero-4: #ec4899;
+}
+[data-palet="hutan"] {
+  --navy: #06170f; --navy-2: #6ee7b7; --teal: #34d399; --teal-2: #6ee7b7; --gold: #facc15; --gold-soft: #2f2a0d;
+  --bg: #07130d; --surface: #0e1f17; --surface-2: #13291e; --border: #1f3a2c; --text: #e3f2ea; --muted: #93b3a3; --neutral-bg: #172e22;
+  --side: #05100a; --side-tx: #a9c9b8; --hero-1: #14532d; --hero-2: #05100a; --hero-3: #0a2a1b; --hero-4: #059669;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -90,7 +108,8 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; backgr
 .card-h h2 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .card-h h2 .ic { color: var(--teal); }
 .grid { display: grid; gap: 16px; } .grid > .card { margin-bottom: 0; } .grid { margin-bottom: 16px; }
-.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g2.kiri-lebar { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.nowrap { white-space: nowrap; } .sub-baris { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
 .stats.s3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stat { display: flex; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; box-shadow: var(--shadow); color: var(--text); transition: .2s; animation: up .4s ease; }
@@ -203,7 +222,7 @@ pre.mail { background: var(--surface-2); color: var(--text); border: 1px solid v
 .cal-h { text-align: center; font-weight: 700; color: var(--muted); font-size: 12px; padding: 4px; }
 .cal-c { min-height: 86px; border: 1px solid var(--border); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); min-width: 0; }
 .cal-c.off { background: transparent; border-style: dashed; opacity: .4; }
-.cal-c.today { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+.cal-c.hari-ini { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
 .cal-d { font-weight: 700; font-size: 12px; }
 .cal-e { font-size: 10.5px; background: color-mix(in srgb, var(--teal) 16%, transparent); color: var(--text); border-radius: 4px; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-e.due { background: var(--warn-bg); color: var(--warn); }
@@ -243,7 +262,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 
 /* Log masuk */
 .login { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
-.login-brand { background: radial-gradient(circle at 20% 20%, #1d4f86 0, transparent 55%), linear-gradient(150deg, #0f2a4a 0%, #0b3d47 60%, #0d9488 130%); color: #e8f1fb; padding: 56px 60px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.login-brand { background: radial-gradient(circle at 20% 20%, var(--hero-1) 0, transparent 55%), linear-gradient(150deg, var(--hero-2) 0%, var(--hero-3) 60%, var(--hero-4) 130%); color: #e8f1fb; padding: 56px 60px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
 .brand-row { display: flex; gap: 12px; align-items: center; font-size: 22px; font-weight: 800; letter-spacing: .5px; } .brand-row .logo-svg { width: 46px; height: 46px; }
 .login-brand h1 { font-size: 32px; font-weight: 800; line-height: 1.2; max-width: 520px; }
 .login-brand h1::after { content: ''; display: block; width: 64px; height: 4px; background: #c9a227; border-radius: 4px; margin-top: 16px; }
@@ -255,6 +274,23 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 .login-form form { width: min(410px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 28px; }
 .login-form h2 { font-size: 21px; }
 .login-form label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; font-size: 13px; }
+/* Pemilih mod sambungan & tema */
+.mod-sambung { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mod-sambung button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.mod-sambung button b { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.mod-sambung button small { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+.mod-sambung button.on { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 10%, var(--surface)); box-shadow: inset 0 0 0 1px var(--teal); }
+.mod-sambung button.on b { color: var(--teal); }
+.mod-ket { margin: 0; font-size: 12px; color: var(--muted); }
+.tema-pilih { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.tema-pilih button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 11px; line-height: 1.2; text-align: center; cursor: pointer; }
+.tema-pilih button small { color: var(--muted); font-size: 10px; }
+.tema-pilih button.on { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+.tema-pilih .sw { display: flex; width: 38px; height: 22px; border-radius: 6px; overflow: hidden; border: 1px solid rgba(0,0,0,.15); }
+.tema-pilih .sw i { flex: 1; }
+.tema-modal .tema-pilih { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.login-tetapan { width: min(410px, 100%); display: flex; flex-direction: column; gap: 8px; }
+.login-tetapan > b { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .demo-acc { border-top: 1px solid var(--border); padding-top: 14px; } .demo-acc p { margin: 0 0 8px; }
 
 /* Responsif */
@@ -268,7 +304,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
   .sidebar { position: fixed; left: 0; top: 64px; bottom: 0; width: 280px; height: auto; transform: translateX(-100%); transition: transform .25s; z-index: 40; }
   body.nav-open .sidebar { transform: none; }
   body.nav-open .scrim { display: block; position: fixed; inset: 64px 0 0 0; background: rgba(0,0,0,.4); z-index: 35; }
-  .g2 { grid-template-columns: 1fr; } .school, .pn { display: none; }
+  .g2, .g2.kiri-lebar { grid-template-columns: 1fr; } .school, .pn { display: none; }
   .main { padding: 18px 16px 40px; }
   .login { grid-template-columns: 1fr; } .login-brand { padding: 36px 24px; } .login-brand h1 { font-size: 24px; } .login-ag { display: none; }
 }

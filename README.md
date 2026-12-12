@@ -94,7 +94,24 @@ Aplikasi kini disambungkan ke Supabase (`js/config.js`, kunci awam *publishable*
 - **Row Level Security**: setiap sekolah hanya boleh membaca/menulis data sendiri; GPM tidak boleh menukar peranan sendiri; pengguna tanpa log masuk tiada akses.
 - **Guru baharu**: Pentadbir mendaftarkan e-mel di *Tetapan → Pengguna*, kemudian guru klik **Aktifkan akaun** di halaman log masuk.
 - **Pasang / set semula pangkalan data**: jalankan `node tools/jana-sql-awan.js`, kemudian tampal `supabase/awan.sql` ke Supabase SQL Editor dan klik Run.
-- **Mod tempatan** (tanpa awan): tambah `?tempatan` pada URL.
+- **Mod tempatan** (tanpa awan): pilih **Luar Talian** di halaman log masuk, atau tambah `?tempatan` pada URL.
+
+## Dalam Talian / Luar Talian
+
+Pengguna memilih mod di halaman log masuk (pilihan disimpan dalam peranti):
+
+| Mod | Data | AI & e-mel | Internet |
+| --- | --- | --- | --- |
+| **Dalam Talian** | Supabase — dikongsi PGB–GPM, masa nyata | Sebenar | Perlu untuk log masuk |
+| **Luar Talian** | Pelayar peranti ini sahaja (tidak dikongsi) | Simulasi | Tidak perlu |
+
+- `sw.js` (service worker) menyimpan fail aplikasi & pustaka CDN supaya aplikasi boleh dibuka tanpa internet.
+- Dalam Talian: jika internet terputus selepas log masuk, perubahan disimpan dalam peranti (`ailibtrack_awan_cache`) dan disegerak automatik apabila internet kembali (rekod terakhir disimpan menang). Salinan dipadam apabila log keluar.
+- Tiada internet semasa aplikasi dibuka dan tiada sesi tersimpan → aplikasi beralih ke Luar Talian secara automatik.
+
+## Tema
+
+Lima tema boleh dipilih di halaman log masuk, ikon palet di bar atas, atau Tetapan Sistem → Paparan: Terang Klasik, Biru Lautan, Mawar Lembut (terang); Gelap Malam, Hutan Malam (gelap).
 
 ## AI Generatif (LLM sebenar)
 

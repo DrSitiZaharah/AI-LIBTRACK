@@ -16,6 +16,8 @@ function tambahBulan(n, base) { const d = base ? new Date(base + '-01T00:00:00')
 function bezaHari(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
 function parseT(s) { return new Date(String(s).length <= 10 ? s + 'T00:00:00' : s); }
 function fmtT(s) { if (!s) return '—'; const d = parseT(s); if (isNaN(d)) return esc(s); return `${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`; }
+function fmtPendek(s) { if (!s) return '—'; const d = parseT(s); if (isNaN(d)) return esc(s); return `${d.getDate()} ${BULAN[d.getMonth()].slice(0, 3)} ${String(d.getFullYear()).slice(2)}`; }
+function namaPendek(n) { const w = String(n || '').split(' ').filter(x => !/^(encik|puan|cik|tuan|haji|hajah|hj\.?|dr\.?)$/i.test(x)); const i = w.findIndex(x => /^(bin|binti|bt|a\/l|a\/p)$/i.test(x)); return (i > 0 ? w.slice(0, i) : w.slice(0, 2)).join(' ') || n; }
 function fmtMasa(s) { if (!s) return '—'; const d = new Date(s); if (isNaN(d)) return esc(s); return `${fmtT(ymd(d))}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 function fmtBulan(ym) { if (!ym) return '—'; const [y, m] = ym.split('-'); return `${BULAN[+m - 1]} ${y}`; }
 function tarikhPenuh() { const d = new Date(); return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`; }

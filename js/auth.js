@@ -39,6 +39,7 @@ const Auth = {
     if (Awan.aktif) {
       const { error } = await Awan.sb.auth.signInWithPassword({ email: emel, password: pw });
       if (error) {
+        if (Awan.ralatRangkaian(error)) throw new Error('Tiada sambungan internet. Pilih "Luar Talian" di bawah untuk bekerja tanpa internet.');
         if (/confirm/i.test(error.message)) throw new Error('E-mel belum disahkan. Sila klik pautan pengesahan dalam e-mel anda.');
         if (error.status === 429 || /rate/i.test(error.message)) throw new Error('Terlalu banyak cubaan log masuk. Sila cuba semula sebentar lagi.');
         throw new Error('E-mel atau kata laluan tidak sah.');
@@ -66,16 +67,33 @@ const Auth = {
   },
   /** Mod awan: pautkan sesi Supabase kepada profil pengguna, muat data sekolah dan mula penyegerakan. */
   async lepasLoginAwan(pulih) {
-    const { data: p, error } = await Awan.sb.from('profil').select('pengguna_id,sekolah_id,peranan').maybeSingle();
+    let p = null, error = null;
+    try { ({ data: p, error } = await Awan.sb.from('profil').select('pengguna_id,sekolah_id,peranan').maybeSingle()); } catch (e) { error = e; }
+    if (error && pulih && Awan.ralatRangkaian(error)) return this.pulihLuarTalian();
     if (error) { await Awan.sb.auth.signOut(); throw new Error('Gagal menyemak profil: ' + error.message); }
     if (!p) { await Awan.sb.auth.signOut(); throw new Error('Akaun ini belum didaftarkan oleh Pentadbir Sistem AI-LIBTRACK. Sila hubungi pentadbir sekolah anda.'); }
-    await Awan.muat();
+    try { await Awan.muat(); }
+    catch (e) { if (pulih && Awan.ralatRangkaian(e)) return this.pulihLuarTalian(); throw e; }
     const u = DB.raw('pengguna').find(x => x.id === p.pengguna_id);
     if (!u || u.aktif === false) { await Awan.tamat(); throw new Error('Akaun anda tidak aktif. Sila hubungi Pentadbir Sistem.'); }
     this.user = u;
     if (!pulih) { u.log_masuk_terakhir = new Date().toISOString(); Audit.log('Log masuk', `${u.emel} (${u.peranan})`); }
     this.touch(true);
     Awan.langgan();
+    Awan.simpanCache();
+    return u;
+  },
+  /** Internet terputus semasa sesi awan: teruskan dengan salinan data dalam peranti. */
+  async pulihLuarTalian() {
+    const { data } = await Awan.sb.auth.getSession();
+    const uid = data && data.session && data.session.user.id;
+    let c = null; try { c = JSON.parse(localStorage.getItem(Awan.CKEY)); } catch (e) { /* abaikan */ }
+    if (!uid || !c || !Awan.dariCache(uid)) throw new Error('Tiada sambungan internet dan tiada salinan data dalam peranti.');
+    const u = DB.raw('pengguna').find(x => x.id === c.pengguna && x.aktif !== false);
+    if (!u) throw new Error('Profil pengguna tidak ditemui dalam salinan peranti.');
+    this.user = u;
+    this.touch(true);
+    setTimeout(() => UI.toast('Tiada internet — anda bekerja secara luar talian. Perubahan akan disegerak apabila internet kembali.', 'warn'), 300);
     return u;
   },
   touch(force) {

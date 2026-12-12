@@ -412,8 +412,7 @@ const Tetapan = {
     } catch (e) { UI.toast(e.message, 'err'); }
   },
   paparan() {
-    const t = document.documentElement.dataset.theme;
-    return kad('Tema Paparan', `<div class="row">${btn('Mod Cerah', "App.tema('light')", t === 'light' ? 'primary' : 'ghost', 'sun')}${btn('Mod Gelap', "App.tema('dark')", t === 'dark' ? 'primary' : 'ghost', 'moon')}</div>`);
+    return kad('Tema Paparan', `<p class="muted small">Pilih satu daripada lima tema — terang atau gelap. Pilihan disimpan dalam peranti ini.</p>${App.pemilihTema()}`, '', 'palette');
   },
   notifikasi() {
     const u = Auth.user;

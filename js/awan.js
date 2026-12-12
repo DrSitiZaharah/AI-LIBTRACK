@@ -10,14 +10,69 @@ function stabil(v) {
 
 const Awan = {
   aktif: false, sb: null, ch: null, snap: new Map(), _t: null, _ui: null, _sibuk: false, _lagi: false,
+  sebab: '', luar: false, CKEY: 'ailibtrack_awan_cache',
+
+  /** Konfigurasi awan tersedia (pengguna boleh memilih Dalam Talian / Luar Talian). */
+  boleh() { const c = window.AILIBTRACK_AWAN; return !!(c && c.url && c.kunci); },
+  pilihan() { try { return localStorage.getItem('ailibtrack_sambungan') || 'awan'; } catch (e) { return 'awan'; } },
 
   init() {
     const c = window.AILIBTRACK_AWAN;
-    if (!c || !c.url || !c.kunci || !window.supabase || /[?&]tempatan\b/.test(location.search)) return false;
+    if (!this.boleh() || /[?&]tempatan\b/.test(location.search) || this.pilihan() === 'tempatan') return false;
+    let cache = false; try { cache = !!localStorage.getItem(this.CKEY); } catch (e) { /* abaikan */ }
+    // Tiada internet: kekal dalam mod awan hanya jika ada sesi tersimpan untuk diteruskan; jika tidak, guna Luar Talian.
+    if (!window.supabase || (!navigator.onLine && !cache)) { this.sebab = 'tiada-internet'; return false; }
+    if (!navigator.onLine) this.luar = true;
     if (/^sb_secret_/.test(c.kunci) || /service_role/i.test(atobSafe(c.kunci))) { console.error('Kunci rahsia dikesan dalam config.js — mod awan dimatikan.'); return false; }
     this.sb = supabase.createClient(c.url, c.kunci, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ailibtrack_awan_auth' } });
     this.aktif = true;
+    window.addEventListener('offline', () => { this.luar = true; this.status('luar'); });
+    window.addEventListener('online', () => this.sambungSemula());
     return true;
+  },
+
+  /* ---------- Simpanan luar talian (perubahan semasa internet terputus) ---------- */
+  simpanCache() {
+    clearTimeout(this._c);
+    this._c = setTimeout(async () => {
+      try {
+        if (!Auth.user || !DB.d) return;
+        const { data } = await this.sb.auth.getSession();
+        const uid = data && data.session && data.session.user.id;
+        if (!uid) return;
+        localStorage.setItem(this.CKEY, JSON.stringify({ uid, pengguna: Auth.user.id, masa: Date.now(), d: DB.d, snap: [...this.snap] }));
+      } catch (e) { console.warn('Simpanan luar talian gagal:', e); }
+    }, 800);
+  },
+  dariCache(uid) {
+    try {
+      const c = JSON.parse(localStorage.getItem(this.CKEY));
+      if (!c || c.uid !== uid || Date.now() - c.masa > 7 * 864e5) return false;
+      DB.d = c.d; TABLES.forEach(t => { if (!Array.isArray(DB.d[t])) DB.d[t] = []; });
+      this.snap = new Map(c.snap); this.luar = true;
+      return true;
+    } catch (e) { return false; }
+  },
+  buangCache() { clearTimeout(this._c); try { localStorage.removeItem(this.CKEY); } catch (e) { /* abaikan */ } },
+  ralatRangkaian(e) { return !navigator.onLine || /failed to fetch|fetch failed|networkerror|network request|load failed|timeout|ERR_INTERNET/i.test(String((e && (e.message || e.name)) || e)); },
+
+  /** Internet kembali: hantar perubahan tertunda, muat semula data terkini dan sambung semula masa nyata. */
+  async sambungSemula() {
+    if (!this.aktif || !Auth.user || this._sambung) return;
+    this._sambung = true;
+    try {
+      await this.segerak(true);
+      if (this._st === 'err') throw new Error('Penyegerakan belum berjaya');
+      const id = Auth.user.id;
+      await this.muat();
+      Auth.user = DB.raw('pengguna').find(x => x.id === id) || Auth.user;
+      this.luar = false;
+      this.langgan();
+      this.simpanCache();
+      UI.toast('Sambungan internet pulih — data telah disegerak dengan awan.', 'ok');
+      App.route();
+    } catch (e) { console.warn(e); setTimeout(() => { this._sambung = false; this.sambungSemula(); }, 8000); return; }
+    this._sambung = false;
   },
   k(t, id) { return t + '\u0001' + id; },
   sekolahBaris(t, r) { return r.sekolah_id || (t === 'sekolah' ? r.id : null); },
@@ -46,7 +101,7 @@ const Awan = {
     DB.d = d;
   },
 
-  jadual() { clearTimeout(this._t); this._t = setTimeout(() => this.segerak(), 350); },
+  jadual() { clearTimeout(this._t); this._t = setTimeout(() => this.segerak(), 350); this.simpanCache(); },
 
   async upsert(rows) {
     if (!rows.length) return [];
@@ -94,9 +149,10 @@ const Awan = {
         UI.toast(`${ditolak.length} perubahan tidak disimpan ke awan kerana tiada kebenaran.`, 'warn');
       }
       this.status('ok');
+      this.simpanCache();
     } catch (e) {
       console.error(e);
-      this.status('err', e.message);
+      this.status(this.ralatRangkaian(e) ? 'luar' : 'err', e.message);
       clearTimeout(this._t); this._t = setTimeout(() => this.segerak(), 5000);
     } finally {
       this._sibuk = false;
@@ -131,6 +187,7 @@ const Awan = {
       this.snap.set(key, s);
       if (t === 'pengguna' && Auth.user && ada === Auth.user && Auth.user.aktif === false) return Auth.logout('Akaun anda telah dinyahaktifkan oleh Pentadbir.');
     }
+    this.simpanCache();
     this.segarUI();
   },
 
@@ -150,7 +207,8 @@ const Awan = {
     this._st = s;
     const el = document.getElementById('awan-st');
     if (!el) return;
-    const L = { ok: ['Awan: disegerak', 'b-ok'], sync: ['Awan: menyimpan…', 'b-info'], err: ['Awan: luar talian', 'b-warn'] }[s] || ['Awan', ''];
+    if (s === 'ok' && this.luar) s = 'luar';
+    const L = { ok: ['Awan: disegerak', 'b-ok'], sync: ['Awan: menyimpan…', 'b-info'], err: ['Awan: ralat — cuba semula', 'b-warn'], luar: ['Luar talian: disimpan dalam peranti', 'b-warn'] }[s] || ['Awan', ''];
     el.className = 'badge ' + L[1]; el.textContent = L[0]; el.title = msg || '';
   },
 
@@ -159,6 +217,7 @@ const Awan = {
     clearTimeout(this._t);
     try { await this.segerak(true); } catch (e) { /* abaikan */ }
     this.henti();
+    this.buangCache();
     await this.sb.auth.signOut().catch(() => {});
     this.snap.clear();
     DB.d = this.kosong();

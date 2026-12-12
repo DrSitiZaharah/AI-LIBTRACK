@@ -54,8 +54,8 @@ Pages['papan-pemuka'] = {
         ${kad('Graf Prestasi Bulanan (Skor KPI)', '<div class="chart"><canvas id="c-bulanan"></canvas></div>', '', 'trending-up')}
         ${kad('Carta Status Tugasan', '<div class="chart"><canvas id="c-status"></canvas></div>', '', 'pie-chart')}
       </div>
-      <div class="grid g2">
-        ${kad('Senarai Tugasan Kritikal', jadual(['Tugasan', 'Tarikh Akhir', 'Status', 'Kelewatan'], kritikal.map(t => [`<a href="#/tugasan?id=${t.id}">${esc(t.nama)}</a><br><small class="muted">${t.id} • ${esc(t.keutamaan)}</small>`, fmtT(t.tarikh_akhir), badge(t.status), lewatBadge(t)]), 'Tiada tugasan kritikal.'), '', 'siren')}
+      <div class="grid g2 kiri-lebar">
+        ${kad('Senarai Tugasan Kritikal', jadual(['Tugasan', 'Tarikh Akhir', 'Kelewatan'], kritikal.map(t => [`<a href="#/tugasan?id=${t.id}">${esc(t.nama)}</a><div class="sub-baris">${badge(t.status)} <small class="muted">${t.id} • ${esc(t.keutamaan)}</small></div>`, `<span class="nowrap">${fmtPendek(t.tarikh_akhir)}</span>`, `<span class="nowrap">${lewatBadge(t)}</span>`]), 'Tiada tugasan kritikal.'), '', 'siren')}
         ${kad('Rumusan STRATEGI AI', `<p>${esc(a.ringkasan)}</p><h4>Cadangan utama</h4><ul class="bul">${a.cadangan.slice(0, 4).map(c => `<li>${esc(c)}</li>`).join('')}</ul><p class="note">${ic('info')} Cadangan AI — keputusan akhir dibuat oleh PGB.</p>`, btn('Analisis penuh', "location.hash='#/agen'", 'sm ghost'), 'brain')}
       </div>
       <div class="grid g2">
@@ -125,7 +125,7 @@ Pages['perancangan'] = {
     for (let d = 1; d <= days; d++) {
       const key = `${m}-${String(d).padStart(2, '0')}`;
       const e = semua.filter(x => x.tarikh === key);
-      sel += `<div class="cal-c ${key === hariIni() ? 'today' : ''}"><span class="cal-d">${d}</span>${e.slice(0, 3).map(x => `<span class="cal-e ${x._j === 'tugasan' ? 'due' : ''}" title="${esc(x.tajuk)}">${esc(x.tajuk)}</span>`).join('')}${e.length > 3 ? `<small>+${e.length - 3}</small>` : ''}</div>`;
+      sel += `<div class="cal-c ${key === hariIni() ? 'hari-ini' : ''}"><span class="cal-d">${d}</span>${e.slice(0, 3).map(x => `<span class="cal-e ${x._j === 'tugasan' ? 'due' : ''}" title="${esc(x.tajuk)}">${esc(x.tajuk)}</span>`).join('')}${e.length > 3 ? `<small>+${e.length - 3}</small>` : ''}</div>`;
     }
     const boleh = Auth.can('takwim.urus');
     return kepala('Perancangan dan Takwim', 'Takwim tahunan PSS, tarikh akhir tugasan dan susulan intervensi',
@@ -169,7 +169,7 @@ Pages['tugasan'] = {
         <label class="chk"><input type="checkbox" ${f.lewat ? 'checked' : ''} onchange="PS.tugasan.lewat=this.checked;App.route()"> Tertangguh sahaja</label>
       </div>
       ${jadual(['ID', 'Tugasan', 'Kategori', 'Pegawai', 'Tarikh Akhir', 'Keutamaan', 'Status', 'Kemajuan', 'Kelewatan'], T.map(t => [
-        `<a href="#/tugasan?id=${t.id}">${t.id}</a>`, `<a href="#/tugasan?id=${t.id}"><b>${esc(t.nama)}</b></a> ${demoTag(t)}`, esc(t.kategori), esc(namaPengguna(t.pegawai_id)), fmtT(t.tarikh_akhir),
+        `<a class="nowrap" href="#/tugasan?id=${t.id}">${t.id}</a>`, `<a href="#/tugasan?id=${t.id}"><b>${esc(t.nama)}</b></a> ${demoTag(t)}`, esc(t.kategori), esc(namaPendek(namaPengguna(t.pegawai_id))), `<span class="nowrap">${fmtPendek(t.tarikh_akhir)}</span>`,
         badge(t.keutamaan, t.keutamaan === 'Tinggi' ? 'err' : t.keutamaan === 'Sederhana' ? 'gold' : 'neutral'), badge(t.status), progress(t.kemajuan), lewatBadge(t)]), 'Tiada tugasan sepadan.')}
       <p class="muted small">${T.length} tugasan dipaparkan.</p></section>`;
   },
