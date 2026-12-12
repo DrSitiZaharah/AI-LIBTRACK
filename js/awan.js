@@ -69,7 +69,7 @@ const Awan = {
       this.luar = false;
       this.langgan();
       this.simpanCache();
-      UI.toast('Sambungan internet pulih — data telah disegerakkan dengan awan.', 'ok');
+      UI.toast('Sambungan internet pulih — data telah diselaraskan dengan awan.', 'ok');
       App.route();
     } catch (e) { console.warn(e); setTimeout(() => { this._sambung = false; this.sambungSemula(); }, 8000); return; }
     this._sambung = false;
@@ -208,7 +208,7 @@ const Awan = {
     const el = document.getElementById('awan-st');
     if (!el) return;
     if (s === 'ok' && this.luar) s = 'luar';
-    const L = { ok: ['Awan: disegerakkan', 'b-ok'], sync: ['Awan: menyimpan…', 'b-info'], err: ['Awan: ralat — cuba semula', 'b-warn'], luar: ['Luar talian: disimpan dalam peranti', 'b-warn'] }[s] || ['Awan', ''];
+    const L = { ok: ['Awan: diselaraskan', 'b-ok'], sync: ['Awan: menyimpan…', 'b-info'], err: ['Awan: ralat — cuba semula', 'b-warn'], luar: ['Luar talian: disimpan dalam peranti', 'b-warn'] }[s] || ['Awan', ''];
     el.className = 'badge ' + L[1]; el.textContent = L[0]; el.title = msg || '';
   },
 
