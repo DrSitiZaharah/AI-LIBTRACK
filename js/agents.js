@@ -31,7 +31,7 @@ const Bus = {
   },
 };
 
-/* ---------- Saluran notifikasi (WhatsApp Cloud API / E-mel) ---------- */
+/* ---------- Saluran notifikasi (WhatsApp melalui Twilio / E-mel) ---------- */
 const Notifier = {
   async send({ saluran, penerima, tugasan, peringkat, mesej, subjek }) {
     const cfg = Config.get();

@@ -203,7 +203,7 @@ Pages['peringatan'] = {
           <dt>Imbasan harian automatik</dt><dd>${c.auto_pantau ? badge('Aktif', 'ok') : badge('Dimatikan', 'neutral')} ${Auth.can('pantau.konfig') ? btn(c.auto_pantau ? 'Matikan' : 'Aktifkan', 'Peringatan.togol()', 'sm ghost') : ''}</dd>
           <dt>Imbasan terakhir</dt><dd>${fmtT(c.pantau_terakhir)}</dd>
           <dt>Mod</dt><dd>${c.mod === 'produksi' ? badge('Produksi', 'ok') : badge('Demonstrasi — tiada penghantaran sebenar', 'gold')}</dd>
-          <dt>WhatsApp Business Cloud API</dt><dd>${c.mod === 'produksi' && c.wa_aktif ? badge('Aktif melalui backend', 'ok') : badge('Tidak aktif', 'neutral')} <small class="muted">Templat: ${esc(c.wa_templat)}</small></dd>
+          <dt>WhatsApp (Twilio)</dt><dd>${c.mod === 'produksi' && c.wa_aktif ? badge('Aktif melalui backend', 'ok') : badge('Tidak aktif', 'neutral')}</dd>
           <dt>E-mel transaksi</dt><dd>${c.mod === 'produksi' && c.emel_aktif ? badge('Aktif (Gmail)', 'ok') : badge('Tidak aktif', 'neutral')}</dd>
           <dt>Had harian / penerima</dt><dd>${c.had_harian} mesej</dd></dl>
           <p class="note">${ic('shield')} Kunci API disimpan di pelayan (Supabase Edge Functions). Pelayar tidak pernah memegang kunci WhatsApp atau e-mel. Penjadual pelayar berjalan semasa aplikasi dibuka; mod produksi menggunakan pg_cron.</p>`, '', 'server')}
@@ -228,7 +228,7 @@ const Peringatan = {
     logAgen('PANTAU AI', 'hantar_whatsapp', { sebab: `Simulasi peringatan oleh ${Auth.user.nama}`, data: `tugasan ${id}`, keputusan: 'Pratonton dipaparkan; TIADA mesej dihantar.', kelulusan: 'Simulasi' });
     UI.modal({ tajuk: 'Pratonton Peringatan WhatsApp — SIMULASI', lebar: 'wide', isi: `
       <div class="sim-flag">${ic('flask-conical')} SIMULASI — mesej ini TIDAK dihantar.</div>
-      <dl class="dl"><dt>Penerima</dt><dd>${esc(g.nama)} (${esc(sembunyiTel(g.telefon))})</dd><dt>Saluran penghantaran</dt><dd>WhatsApp Business Platform (Cloud API) — templat diluluskan <code>${esc(c.wa_templat)}</code>, dihantar oleh backend</dd>
+      <dl class="dl"><dt>Penerima</dt><dd>${esc(g.nama)} (${esc(sembunyiTel(g.telefon))})</dd><dt>Saluran penghantaran</dt><dd>WhatsApp melalui Twilio (rakan rasmi WhatsApp Business Platform), dihantar oleh pelayan; GPM membalas 1, 2 atau 3</dd>
       <dt>Persetujuan penerima</dt><dd>${setuju ? badge('Ada rekod persetujuan', 'ok') : badge('Tiada persetujuan — mesej akan disekat', 'err')}</dd>
       <dt>Peringkat jadual semasa</dt><dd>${pk ? `${esc(pk.nama)} — ${esc(pk.tindakan)}` : 'Tiada peringkat aktif (lebih 3 hari sebelum tarikh akhir)'}</dd></dl>
       <div class="phone"><div class="phone-h">${ic('message-circle')} AI-LIBTRACK</div><pre class="wa">${esc(PANTAU.mesejWA(t))}</pre><div class="wa-btns"><span>SELESAI</span><span>DALAM PROSES</span><span>PERLU BANTUAN</span></div></div>
@@ -431,13 +431,13 @@ const Tetapan = {
       <label>Mod sistem<select name="mod">${UI.pilihan([['demo', 'Demonstrasi (tiada penghantaran sebenar)'], ['produksi', 'Produksi (hantar melalui backend)']], c.mod)}</select></label>
       ${Awan.aktif ? `<p class="note">${ic('cloud')} Disambungkan ke backend Supabase secara automatik (Edge Functions <code>hantar-notifikasi</code> & <code>ai-agen</code>).</p>` : `<label>URL Supabase Edge Functions<input name="backend_url" placeholder="https://xxxx.supabase.co/functions/v1" value="${esc(c.backend_url)}"></label>
       <label>Kunci awam (anon key) Supabase<input name="anon_key" value="${esc(c.anon_key)}" placeholder="Kunci awam sahaja — JANGAN masukkan kunci rahsia"></label>`}
-      <label class="chk"><input type="checkbox" name="wa_aktif" ${c.wa_aktif ? 'checked' : ''}> Aktifkan WhatsApp Business Cloud API</label>
-      <label>Nama templat WhatsApp diluluskan<input name="wa_templat" value="${esc(c.wa_templat)}"></label>
+      <label class="chk"><input type="checkbox" name="wa_aktif" ${c.wa_aktif ? 'checked' : ''}> Aktifkan WhatsApp (Twilio)</label>
+      <input type="hidden" name="wa_templat" value="${esc(c.wa_templat)}"><p class="note">WhatsApp dihantar melalui Twilio. GPM perlu menyertai nombor WhatsApp sistem (Sandbox) dahulu.</p>
       <label class="chk"><input type="checkbox" name="emel_aktif" ${c.emel_aktif ? 'checked' : ''}> Aktifkan e-mel transaksi (Gmail)</label>
       <label>Alamat pengirim e-mel<input name="emel_pengirim" type="email" value="${esc(c.emel_pengirim)}"></label>
       <label>Had mesej harian setiap penerima<input type="number" min="1" max="50" name="had_harian" value="${c.had_harian}"></label>
       ${btn('Simpan Integrasi', 'Tetapan.simpanInt()', 'primary')}${Awan.aktif ? btn('Hantar E-mel Ujian kepada Saya', 'Tetapan.ujiEmel()', 'ghost', 'mail-check') : btn('Uji Sambungan Backend', 'Tetapan.uji()', 'ghost')}</div>`, '', 'plug')}
-      ${kad('Panduan Keselamatan Integrasi', `<ul class="bul"><li>Token WhatsApp Cloud API, ID nombor telefon, rahsia webhook dan kunci e-mel disimpan sebagai <b>Supabase secrets</b> — bukan dalam pelayar.</li><li>Backend menyemak persetujuan, pencegahan pendua (kunci_unik) dan had harian sebelum menghantar.</li><li>Webhook <code>webhook-whatsapp</code> mengesahkan tandatangan <code>X-Hub-Signature-256</code> dan identiti nombor penerima.</li><li>Gunakan templat mesej yang diluluskan Meta sahaja. Automasi WhatsApp Web tidak rasmi tidak digunakan.</li><li>Lihat <code>supabase/README-INTEGRASI.md</code> untuk langkah pemasangan.</li></ul>`, '', 'lock')}</div>`;
+      ${kad('Panduan Keselamatan Integrasi', `<ul class="bul"><li>Kunci Twilio (Account SID, Auth Token, nombor WhatsApp) dan kunci e-mel disimpan sebagai <b>Supabase secrets</b> — bukan dalam pelayar.</li><li>Backend menyemak persetujuan, pencegahan pendua (kunci_unik) dan had harian sebelum menghantar.</li><li>Webhook <code>webhook-twilio</code> mengesahkan tandatangan <code>X-Twilio-Signature</code> dan memadankan nombor pengirim dengan pengguna berdaftar.</li><li>Hanya saluran rasmi (Twilio, rakan WhatsApp Business Platform) digunakan. Automasi WhatsApp Web tidak rasmi tidak digunakan.</li><li>Lihat <code>supabase/README-INTEGRASI.md</code> untuk langkah pemasangan.</li></ul>`, '', 'lock')}</div>`;
   },
   simpanInt() {
     try {

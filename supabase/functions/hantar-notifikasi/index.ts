@@ -1,4 +1,4 @@
-// AI-LIBTRACK — hantar-notifikasi: penghantaran sebenar e-mel (Gmail SMTP / Brevo) [WhatsApp Cloud API akan ditambah].
+// AI-LIBTRACK — hantar-notifikasi: penghantaran sebenar e-mel (Gmail SMTP / Brevo) dan WhatsApp (Twilio).
 // Kawalan keselamatan di pelayan:
 //  - Pemanggil mesti log masuk dan mempunyai profil AI-LIBTRACK.
 //  - Penerima mesti pengguna aktif dalam SEKOLAH YANG SAMA (dibaca melalui RLS) — bukan alamat bebas.
@@ -7,6 +7,7 @@
 //  - Kelayakan (GMAIL_USER + GMAIL_APP_PASSWORD, atau BREVO_API_KEY) kekal sebagai Supabase secrets.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { emelSah, hantarEmel, hariMY } from "../_shared/emel.ts";
+import { hantarWhatsApp, sembunyiTel, telefonSah } from "../_shared/whatsapp.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -30,7 +31,7 @@ Deno.serve(async (req) => {
 
   const b = await req.json().catch(() => ({})) as { saluran?: string; penerima_id?: string; subjek?: string; mesej?: string; kunci_unik?: string; ujian?: boolean };
   const saluran = b.saluran;
-  if (saluran !== "emel") return json({ ralat: "Saluran belum disokong oleh pelayan." }, 400);
+  if (saluran !== "emel" && saluran !== "whatsapp") return json({ ralat: "Saluran tidak disokong." }, 400);
   const subjek = String(b.subjek ?? "").slice(0, 200).trim();
   const mesej = String(b.mesej ?? "").slice(0, 6000).trim();
   if (!b.penerima_id || !subjek || !mesej) return json({ ralat: "Input tidak lengkap." }, 400);
@@ -39,15 +40,16 @@ Deno.serve(async (req) => {
   const { data: pr } = await sb.from("rekod").select("data,sekolah_id").eq("jadual", "pengguna").eq("id", b.penerima_id).maybeSingle();
   const p = pr?.data as Record<string, unknown> | undefined;
   if (!p || pr!.sekolah_id !== profil.sekolah_id || p.aktif === false) return json({ ralat: "Penerima tidak sah bagi sekolah anda." }, 403);
-  if (b.ujian && b.penerima_id !== profil.pengguna_id) return json({ ralat: "E-mel ujian hanya boleh dihantar kepada diri sendiri." }, 403);
-  const ke = String(p.emel_notifikasi || p.emel || "").trim();
-  if (!emelSah(ke)) return json({ ralat: "Alamat e-mel penerima tidak sah." }, 400);
+  if (b.ujian && b.penerima_id !== profil.pengguna_id) return json({ ralat: "Mesej ujian hanya boleh dihantar kepada diri sendiri." }, 403);
+  const ke = saluran === "emel" ? String(p.emel_notifikasi || p.emel || "").trim() : String(p.telefon || "").trim();
+  if (saluran === "emel" && !emelSah(ke)) return json({ ralat: "Alamat e-mel penerima tidak sah." }, 400);
+  if (saluran === "whatsapp" && !telefonSah(ke)) return json({ ralat: "Nombor telefon (WhatsApp) penerima belum didaftarkan atau tidak sah." }, 400);
 
   // Persetujuan (kecuali e-mel ujian kepada diri sendiri)
   if (!b.ujian) {
     const { data: ps } = await sb.from("rekod").select("data").eq("jadual", "persetujuan_notifikasi").eq("sekolah_id", profil.sekolah_id)
-      .eq("data->>pengguna_id", b.penerima_id).eq("data->>saluran", "emel");
-    if (!(ps ?? []).some((x) => (x.data as { setuju?: boolean }).setuju)) return json({ ralat: "Penerima belum memberi persetujuan menerima e-mel.", status: "DISEKAT" }, 409);
+      .eq("data->>pengguna_id", b.penerima_id).eq("data->>saluran", saluran);
+    if (!(ps ?? []).some((x) => (x.data as { setuju?: boolean }).setuju)) return json({ ralat: `Penerima belum memberi persetujuan menerima ${saluran === "emel" ? "e-mel" : "WhatsApp"}.`, status: "DISEKAT" }, 409);
   }
 
   // Had harian setiap penerima
@@ -65,9 +67,11 @@ Deno.serve(async (req) => {
   if (!masuk?.length) return json({ status: "PENDUA", ralat: "Peringatan ini telah dihantar sebelum ini." }, 409);
 
   try {
-    const id = await hantarEmel(ke, String(p.nama ?? ""), subjek, mesej);
+    const id = saluran === "emel"
+      ? await hantarEmel(ke, String(p.nama ?? ""), subjek, mesej)
+      : await hantarWhatsApp(ke, mesej + (/1\. SELESAI/.test(mesej) ? "\n\n(Balas mesej ini dengan 1, 2 atau 3)" : ""));
     await sb.from("rekod").update({ data: { ...rekod.data, status: "DIHANTAR", id_mesej: id } }).eq("jadual", "hantaran").eq("id", kunci);
-    return json({ status: "DIHANTAR", id_mesej: id, ke: ke.replace(/^(.{2}).*(@.*)$/, "$1***$2") });
+    return json({ status: "DIHANTAR", id_mesej: id, ke: saluran === "emel" ? ke.replace(/^(.{2}).*(@.*)$/, "$1***$2") : sembunyiTel(ke) });
   } catch (e) {
     // Benarkan cubaan semula: buang rekod hantaran yang gagal
     await sb.from("rekod").delete().eq("jadual", "hantaran").eq("id", kunci);

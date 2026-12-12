@@ -5,6 +5,7 @@
 // Akses: pg_cron (pengepala x-kunci-cron = CRON_SECRET) atau PGB/Pentadbir yang log masuk (sekolah sendiri sahaja).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { emelSah, hantarEmel, hariMY, sembunyiEmel } from "../_shared/emel.ts";
+import { hantarWhatsApp, sembunyiTel } from "../_shared/whatsapp.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -80,17 +81,17 @@ async function imbasSekolah(db: ReturnType<typeof createClient>, sekolah_id: str
     for (const saluran of pk.saluran) {
       const kunci_unik = `${t.id}:${pk.kod}:${saluran}`;
       if (ada(kunci_unik)) continue;
-      const isi = saluran === "emel" ? emel(t, gpm, pk, hari) : { subjek: "", mesej: `Peringatan WhatsApp: "${t.nama}" — ${statusLewat(t, hari)}.` };
+      const isi = saluran === "emel" ? emel(t, gpm, pk, hari) : { subjek: "", mesej: `Tuan/Puan ${gpm.nama ?? ""},\n\nTugasan berikut masih belum diselesaikan:\n\nNama Tugasan: ${t.nama}\nTarikh Akhir: ${t.tarikh_akhir}\nStatus: ${t.status} (${t.kemajuan}%)\nTempoh Kelewatan: ${statusLewat(t, hari)}\n\nSila pilih maklum balas:\n1. SELESAI\n2. DALAM PROSES\n3. PERLU BANTUAN\n\n(Balas mesej ini dengan 1, 2 atau 3)\n\nPANTAU AI\nSistem AI-LIBTRACK` };
       const rec: R = { id: uid("PG"), sekolah_id, dicipta: masa, masa, tugasan_id: t.id, peringkat: pk.kod, saluran, penerima_id: gpm.id,
-        penerima: saluran === "emel" ? sembunyiEmel(String(gpm.emel_notifikasi || gpm.emel)) : "WhatsApp GPM", ...isi, kunci_unik, sumber: "Penjadual pelayan (pg_cron)" };
+        penerima: saluran === "emel" ? sembunyiEmel(String(gpm.emel_notifikasi || gpm.emel)) : (gpm.telefon ? sembunyiTel(String(gpm.telefon)) : "WhatsApp GPM"), ...isi, kunci_unik, sumber: "Penjadual pelayan (pg_cron)" };
       const ok = setuju.some((p) => p.pengguna_id === gpm.id && p.saluran === saluran && p.setuju);
       if (!ok) rec.status = "DISEKAT: Tiada persetujuan penerima";
-      else if (!produksi || saluran !== "emel" || !cfg.emel_aktif) rec.status = "SIMULASI — tidak dihantar";
+      else if (!produksi || !(saluran === "emel" ? cfg.emel_aktif : cfg.wa_aktif)) rec.status = "SIMULASI — tidak dihantar";
       else {
-        const ke = String(gpm.emel_notifikasi || gpm.emel || "");
+        const ke = String(saluran === "emel" ? (gpm.emel_notifikasi || gpm.emel || "") : (gpm.telefon || ""));
         try {
-          if (!emelSah(ke)) throw new Error("Alamat e-mel tidak sah");
-          rec.id_mesej_luar = await hantarEmel(ke, String(gpm.nama ?? ""), isi.subjek, isi.mesej);
+          if (saluran === "emel" && !emelSah(ke)) throw new Error("Alamat e-mel tidak sah");
+          rec.id_mesej_luar = saluran === "emel" ? await hantarEmel(ke, String(gpm.nama ?? ""), isi.subjek, isi.mesej) : await hantarWhatsApp(ke, isi.mesej);
           rec.status = "DIHANTAR"; dihantar++;
         } catch (e) { rec.status = "GAGAL"; rec.ralat = (e as Error).message; gagal++; }
       }
@@ -124,7 +125,7 @@ async function imbasSekolah(db: ReturnType<typeof createClient>, sekolah_id: str
   }
   const log: R = { id: uid("AG"), sekolah_id, dicipta: masa, agen: "PANTAU AI", alat: "imbas_tugasan", masa, sebab, status_kelulusan: "Tidak Perlu", ralat: gagal ? `${gagal} penghantaran gagal` : null,
     data_digunakan: `${by("tugasan").length} tugasan, ${peringatan.length} peringatan terdahulu`,
-    keputusan: `${dikesan} tugasan tertangguh; ${baru.filter((b) => b.saluran !== "sistem").length} peringatan baharu (${dihantar} e-mel sebenar dihantar); ${ivBaru.length} cadangan intervensi.` };
+    keputusan: `${dikesan} tugasan tertangguh; ${baru.filter((b) => b.saluran !== "sistem").length} peringatan baharu (${dihantar} mesej sebenar dihantar); ${ivBaru.length} cadangan intervensi.` };
   const semua = [...baru.map((d) => ["peringatan", d]), ...notif.map((d) => ["notifikasi", d]), ...ivBaru.map((d) => ["intervensi", d]), ["aktiviti_agen", log]] as [string, R][];
   const { error: e2 } = await db.from("rekod").insert(semua.map(([jadual, d]) => ({ jadual, id: d.id, sekolah_id, data: d })));
   if (e2) throw e2;
