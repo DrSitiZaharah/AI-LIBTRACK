@@ -96,6 +96,18 @@ Aplikasi kini disambungkan ke Supabase (`js/config.js`, kunci awam *publishable*
 - **Pasang / set semula pangkalan data**: jalankan `node tools/jana-sql-awan.js`, kemudian tampal `supabase/awan.sql` ke Supabase SQL Editor dan klik Run.
 - **Mod tempatan** (tanpa awan): pilih **Luar Talian** di halaman log masuk, atau tambah `?tempatan` pada URL.
 
+## Menu 4 Bahagian PSS
+
+Menu sisi dan Papan Pemuka (Pengetua & GPM) disusun mengikut 4 bahagian:
+
+1. **Pengurusan dan Pentadbiran** — Perancangan & Takwim, Tugasan GPM, Deskripsi Tugas GPM, Fail Kuasa, Eviden, KPI, Peringatan Pintar, Bimbingan & Intervensi, Agentic AI, Laporan, Tetapan, Rubrik PSS Cemerlang
+2. **Organisasi Bahan** — Koleksi Bahan (nisbah buku : murid), Inventori (pelupusan & hapus kira, kelulusan Pengetua), Statistik Bahan (graf DDC), Proses Teknik, Perolehan (SUWA / PCG / Yuran Khas)
+3. **Program Galakan Membaca** — NILAM (rekod, statistik, penganugerahan), Kempen & Teknik Bacaan
+4. **Literasi Maklumat** — Aktiviti Literasi Maklumat, Kelas Kemahiran Maklumat
+
+Kandungan contoh (deskripsi tugas, rubrik, fail kuasa) boleh disunting dan bukan dokumen rasmi KPM.
+Data Demonstrasi modul baharu ke awan (tambahan sahaja): `node tools/jana-set-semula-demo.js --tambah` → jalankan `supabase/tambah-modul-baharu.sql`.
+
 ## Dalam Talian / Luar Talian
 
 Pengguna memilih mod di halaman log masuk (pilihan disimpan dalam peranti):

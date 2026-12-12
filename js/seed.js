@@ -13,7 +13,7 @@ const Seed = {
     const id = p => `${p}-D${String(++seq).padStart(3, '0')}`;
     const base = (s = S1) => ({ sekolah_id: s, demo: true, dicipta: now });
 
-    const db = { versi: 1, global: { sesi_minit: 30, maks_cubaan: 5 } };
+    const db = { versi: 2, global: { sesi_minit: 30, maks_cubaan: 5 } };
     TABLES.forEach(t => db[t] = []);
 
     db.sekolah = [
@@ -79,7 +79,7 @@ const Seed = {
     ];
 
     // ---------- 10 aktiviti PSS ----------
-    const A = (no, o) => ({ id: `AK-${String(no).padStart(3, '0')}`, ...base(), laporan_lengkap: false, tugasan_id: null, ...o });
+    const A = (no, o) => ({ id: `AK-${String(no).padStart(3, '0')}`, ...base(), laporan_lengkap: false, tugasan_id: null, bidang: [2, 6, 8, 9].includes(no) ? 'Literasi Maklumat' : 'Galakan Membaca', ...o });
     db.aktiviti_pss = [
       A(1, { nama: 'Sambutan Bulan Membaca', tarikh: D(-35), tempat: 'Dewan Utama dan PSS', objektif: 'Memupuk minat membaca dalam kalangan murid.', sasaran: 'Murid Tingkatan 1–5', bil_peserta: 420, aktiviti: 'Pertandingan bercerita, kuiz buku, jualan buku.', pencapaian: null, cabaran: null, cadangan: null, status: 'Selesai', tugasan_id: 'T-003' }),
       A(2, { nama: 'Bengkel Literasi Maklumat Tingkatan 1', tarikh: D(-32), tempat: 'Makmal Komputer 2', objektif: 'Melatih murid mencari dan menilai maklumat secara digital.', sasaran: 'Murid Tingkatan 1', bil_peserta: 180, aktiviti: 'Bengkel carian maklumat, penilaian sumber, sitasi ringkas.', pencapaian: '92% peserta lulus kuiz akhir bengkel.', cabaran: 'Capaian internet terhad semasa sesi petang.', cadangan: 'Tambah sesi berkumpulan kecil.', status: 'Selesai', laporan_lengkap: true, tugasan_id: 'T-010' }),
@@ -212,6 +212,98 @@ const Seed = {
       { id: id('LA'), sekolah_id: S1, pengguna_id: 'U-ADM', nama: 'Cik Nurul Aina binti Zakaria', peranan: 'ADMIN', tindakan: 'Data demonstrasi dijana', butiran: 'Pangkalan data tempatan dimulakan dengan Data Demonstrasi.', masa: now },
     ];
     db.tetapan = [{ id: 'TP-S1', sekolah_id: S1, ...JSON.parse(JSON.stringify(Config.DEFAULT)) }, { id: 'TP-S2', sekolah_id: S2, ...JSON.parse(JSON.stringify(Config.DEFAULT)) }];
+    // ---------- Modul 4 bahagian (contoh yang boleh disunting — bukan dokumen rasmi KPM) ----------
+    const Y = String(new Date().getFullYear());
+    db.deskripsi_tugas = [
+      ['Pengurusan dan Pentadbiran', 'Merancang Takwim dan Pelan Strategik PSS', 'Menyediakan perancangan tahunan, takwim aktiviti dan anggaran perbelanjaan PSS untuk kelulusan Pengetua.', 'Tahunan'],
+      ['Pengurusan dan Pentadbiran', 'Setiausaha Jawatankuasa PSS', 'Mengurus mesyuarat jawatankuasa, menyediakan minit dan memantau tindakan susulan.', 'Setiap penggal'],
+      ['Pengurusan dan Pentadbiran', 'Mengurus Fail dan Dokumentasi PSS', 'Mengemas kini fail pengurusan, surat lantikan, laporan aktiviti dan eviden.', 'Berterusan'],
+      ['Pengurusan dan Pentadbiran', 'Melatih dan Menyelia Pengawas PSS', 'Merancang jadual bertugas dan latihan pengawas PSS.', 'Setiap penggal'],
+      ['Organisasi Bahan', 'Perolehan Bahan', 'Merancang dan melaksanakan perolehan buku dan bahan bukan buku mengikut peruntukan SUWA, PCG dan Yuran Khas.', 'Tahunan'],
+      ['Organisasi Bahan', 'Proses Teknik Bahan', 'Mengkatalog, mengelas (DDC), melabel dan menyampul bahan sebelum diedarkan ke rak.', 'Berterusan'],
+      ['Organisasi Bahan', 'Inventori dan Stok Opname', 'Melaksanakan stok opname, merekod bahan rosak/hilang dan memproses pelupusan serta hapus kira.', 'Tahunan'],
+      ['Program Galakan Membaca', 'Penyelaras Program NILAM', 'Memantau rekod bacaan murid, menganalisis statistik dan menguruskan penganugerahan NILAM.', 'Bulanan'],
+      ['Program Galakan Membaca', 'Kempen dan Aktiviti Galakan Membaca', 'Merancang kempen membaca dan memperkenalkan teknik bacaan kepada murid.', 'Setiap penggal'],
+      ['Literasi Maklumat', 'Aktiviti Literasi Maklumat', 'Menganjurkan bengkel dan aktiviti untuk membina kemahiran mencari, menilai dan menggunakan maklumat.', 'Setiap penggal'],
+      ['Literasi Maklumat', 'Kelas Kemahiran Maklumat', 'Mengajar kelas kemahiran maklumat (penggunaan katalog, DDC, sumber digital, etika maklumat).', 'Mingguan'],
+    ].map(([bidang, tugas, butiran, kekerapan]) => ({ id: id('DT'), ...base(), bidang, tugas, butiran, kekerapan }));
+
+    db.fail_kuasa = [
+      ['Surat Lantikan', 'Lantikan Guru Perpustakaan dan Media', `SMKSP/PSS/100-1/1 (${Y})`, D(-300), 'Pengetua', 'Encik Mohd Faizal bin Ismail', D(65), 'Lantikan bagi tahun semasa.'],
+      ['Surat Perwakilan Kuasa', 'Perwakilan kuasa pengurusan perolehan bahan PSS', `SMKSP/PSS/100-1/2 (${Y})`, D(-280), 'Pengetua', 'Guru Perpustakaan dan Media', D(85), ''],
+      ['Surat Perwakilan Kuasa', 'Perwakilan kuasa menandatangani borang pinjaman antara perpustakaan', `SMKSP/PSS/100-1/3 (${Y})`, D(-280), 'Pengetua', 'Guru Perpustakaan dan Media', D(20), 'Hampir tamat — perlu diperbaharui.'],
+      ['Surat Lantikan', 'Lantikan Jawatankuasa Pusat Sumber Sekolah', `SMKSP/PSS/100-1/4 (${Y})`, D(-290), 'Pengetua', 'Ahli Jawatankuasa PSS', D(75), ''],
+      ['Pekeliling / Surat Siaran', 'Garis panduan pengurusan Pusat Sumber Sekolah', 'Rujukan pekeliling semasa', D(-700), 'Bahagian Sumber dan Teknologi Pendidikan', 'Semua sekolah', null, 'Simpan salinan terkini.'],
+      ['Surat Lantikan', 'Lantikan Pengawas PSS', `SMKSP/PSS/100-1/6 (${Y - 1})`, D(-400), 'Pengetua', 'Pengawas PSS', D(-35), 'Tamat tempoh — sediakan lantikan baharu.'],
+    ].map(([jenis, tajuk, no_rujukan, tarikh, dikeluarkan_oleh, kepada, tarikh_tamat, catatan]) => ({ id: id('FK'), ...base(), jenis, tajuk, no_rujukan, tarikh, dikeluarkan_oleh, kepada, tarikh_tamat, catatan }));
+
+    db.rubrik_pss = [
+      ['Pengurusan dan Pentadbiran', 'Perancangan strategik dan takwim PSS disediakan dan diluluskan', 4, 'Pelan strategik & takwim'],
+      ['Pengurusan dan Pentadbiran', 'Jawatankuasa PSS bermesyuarat sekurang-kurangnya 3 kali setahun', 4, 'Minit mesyuarat'],
+      ['Pengurusan dan Pentadbiran', 'Fail pengurusan dan dokumentasi lengkap serta dikemas kini', 3, 'Fail kuasa, laporan aktiviti'],
+      ['Organisasi Bahan', 'Koleksi mencukupi dan seimbang mengikut kelas DDC', 3, 'Statistik koleksi DDC'],
+      ['Organisasi Bahan', 'Bahan diproses teknik sepenuhnya sebelum diedarkan', 4, 'Rekod proses teknik'],
+      ['Organisasi Bahan', 'Stok opname, pelupusan dan hapus kira dilaksanakan', 2, 'Rekod inventori'],
+      ['Program Galakan Membaca', 'Program NILAM dipantau dan direkod setiap bulan', 4, 'Rekod NILAM'],
+      ['Program Galakan Membaca', 'Kempen dan aktiviti galakan membaca dilaksanakan secara berkala', 4, 'Laporan aktiviti'],
+      ['Literasi Maklumat', 'Kelas kemahiran maklumat dilaksanakan mengikut jadual', 3, 'Rekod kelas'],
+      ['Literasi Maklumat', 'Aktiviti literasi maklumat dan digital dianjurkan', 3, 'Laporan bengkel'],
+      ['Kemudahan Fizikal dan ICT', 'Ruang PSS kondusif, selamat dan mesra pengguna', 4, 'Gambar ruang'],
+      ['Kemudahan Fizikal dan ICT', 'Sistem automasi / katalog dalam talian digunakan', 3, 'Paparan sistem'],
+    ].map(([domain, kriteria, skor, eviden]) => ({ id: id('RB'), ...base(), domain, kriteria, skor, eviden, catatan: '' }));
+
+    db.pelupusan = [
+      ['Pelupusan', D(-60), 'Bukan Fiksyen', 120, 'Usang / maklumat lapuk', 'Sumbangan', 'Selesai', 480],
+      ['Pelupusan', D(-8), 'Majalah dan Akhbar', 85, 'Rosak', 'Jualan sisa', 'Menunggu Kelulusan PGB', 60],
+      ['Hapus Kira', D(-45), 'Fiksyen Bahasa Melayu', 18, 'Hilang (stok opname)', '—', 'Diluluskan', 270],
+      ['Hapus Kira', D(-5), 'Bahan Audio Visual', 6, 'Tidak boleh dimainkan', '—', 'Menunggu Kelulusan PGB', 150],
+    ].map(([jenis, tarikh, kategori, bil_item, sebab, kaedah, status, nilai_rm], i) => ({ id: id('PL'), ...base(), jenis, no_rujukan: `${jenis === 'Pelupusan' ? 'PLP' : 'HK'}/${Y}/${String(i + 1).padStart(3, '0')}`, tarikh, kategori, bil_item, sebab, kaedah, status, nilai_rm }));
+
+    db.koleksi_ddc = [['000', 'Karya Am', 380], ['100', 'Falsafah dan Psikologi', 290], ['200', 'Agama', 520], ['300', 'Sains Sosial', 1480], ['400', 'Bahasa', 760],
+      ['500', 'Sains Tulen dan Matematik', 1290], ['600', 'Teknologi (Sains Gunaan)', 1050], ['700', 'Kesenian dan Rekreasi', 560], ['800', 'Kesusasteraan (termasuk fiksyen)', 5420], ['900', 'Sejarah dan Geografi', 1050]]
+      .map(([kelas, nama, bil]) => ({ id: id('DDC'), ...base(), kelas, nama, bil }));
+
+    db.perolehan = [
+      ['SUWA', 'Buku', D(-70), 'Buku fiksyen dan bukan fiksyen Bahasa Melayu', 'Pembekal Buku Ilmu Sdn. Bhd.', 180, 4320, 'Diterima'],
+      ['PCG', 'Buku', D(-40), 'Buku rujukan sains dan matematik', 'Kedai Buku Cendekia', 95, 3150, 'Diterima'],
+      ['PCG', 'Bukan Buku', D(-30), 'Peta, carta dan kit bahan bantu mengajar', 'Syarikat BBM Pintar', 24, 1680, 'Diterima'],
+      ['Yuran Khas', 'Bukan Buku', D(-20), 'Langganan majalah dan akhbar', 'Agensi Majalah Bestari', 12, 960, 'Diterima'],
+      ['Yuran Khas', 'Audio Visual', D(-12), 'Video dokumentari pendidikan (lesen digital)', 'Media Edu Sdn. Bhd.', 15, 750, 'Dipesan'],
+      ['SUWA', 'Buku', D(15), 'Buku bahasa Inggeris untuk program bacaan', '—', 120, 2900, 'Dirancang'],
+    ].map(([sumber, jenis, tarikh, perihal, pembekal, bil_item, jumlah_rm, status]) => ({ id: id('PO'), ...base(), sumber, jenis, tarikh, perihal, pembekal, bil_item, jumlah_rm, status }));
+
+    db.proses_teknik = [
+      ['Buku', 'Buku fiksyen BM (perolehan SUWA)', D(-68), 180, 5],
+      ['Buku', 'Buku rujukan sains & matematik (PCG)', D(-38), 95, 3],
+      ['Buku', 'Sumbangan Kempen 1 Murid 1 Buku', D(-18), 260, 1],
+      ['Bukan Buku', 'Peta, carta dan kit BBM (PCG)', D(-28), 24, 4],
+      ['Bukan Buku', 'Majalah dan akhbar (Yuran Khas)', D(-18), 12, 2],
+      ['Audio Visual', 'CD / DVD pendidikan sumbangan PPD', D(-50), 20, 5],
+    ].map(([jenis, perihal, tarikh_terima, bil_item, peringkat]) => ({ id: id('PT'), ...base(), jenis, perihal, tarikh_terima, bil_item, peringkat, catatan: '' }));
+
+    db.anugerah_nilam = [
+      ['Gangsa', '1 Amanah', 9], ['Gangsa', '2 Bestari', 7], ['Perak', '1 Bestari', 6], ['Perak', '3 Amanah', 5],
+      ['Emas', '2 Amanah', 4], ['Emas', '4 Amanah', 2], ['Nilam', '5 Amanah', 1],
+    ].map(([tahap, kelas, bil_murid]) => ({ id: id('AN'), ...base(), tahun: Y, tahap, kelas, bil_murid, tarikh_majlis: D(30), catatan: 'Penganugerahan peringkat sekolah' }));
+
+    db.teknik_bacaan = [
+      ['Bacaan Senyap Berjadual (SSR)', '1 Amanah, 1 Bestari', D(-40), 12, 67, 'Tinggi'],
+      ['Bacaan Berpasangan', '2 Bestari', D(-25), 6, 32, 'Sederhana'],
+      ['Bacaan Berpandu', '4 Amanah, 5 Amanah', D(-15), 4, 61, 'Tinggi'],
+      ['Bicara Buku (Book Talk)', 'Tingkatan 2 dan 4', D(-40), 3, 60, 'Tinggi'],
+      ['Peta Minda Bacaan', '3 Amanah', D(5), 0, 0, null],
+    ].map(([teknik, sasaran, tarikh, bil_sesi, bil_murid, keberkesanan]) => ({ id: id('TB'), ...base(), teknik, sasaran, tarikh, bil_sesi, bil_murid, keberkesanan, catatan: '' }));
+
+    db.kelas_maklumat = [
+      [D(-30), '1 Amanah', 'Mengenali PSS dan perkhidmatannya', 34, 'Selesai'],
+      [D(-23), '1 Bestari', 'Sistem Pengelasan Dewey (DDC)', 33, 'Selesai'],
+      [D(-16), '2 Amanah', 'Mencari bahan melalui katalog dalam talian (OPAC)', 35, 'Selesai'],
+      [D(-9), '3 Amanah', 'Menilai kesahihan sumber maklumat digital', 34, 'Selesai'],
+      [D(-2), '4 Amanah', 'Etika maklumat: plagiarisme dan hak cipta', 30, 'Selesai'],
+      [D(5), '2 Bestari', 'Sistem Pengelasan Dewey (DDC)', null, 'Dijadualkan'],
+      [D(12), '5 Amanah', 'Menulis rujukan dan petikan (sitasi)', null, 'Dijadualkan'],
+    ].map(([tarikh, kelas, topik, bil_murid, status]) => ({ id: id('KM'), ...base(), tarikh, kelas, topik, bil_murid, status, guru: 'Encik Mohd Faizal bin Ismail', catatan: '' }));
+
     return db;
   },
 };

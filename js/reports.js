@@ -13,6 +13,9 @@ const JENIS_LAPORAN = [
   ['intervensi', 'Laporan Bimbingan dan Intervensi', 'handshake'],
   ['tahunan', 'Laporan Prestasi Tahunan', 'trophy'],
   ['eksekutif', 'Laporan Eksekutif Pengetua', 'briefcase'],
+  ['bahan-buku', 'Laporan Bahan: Buku', 'book'],
+  ['bahan-bukan-buku', 'Laporan Bahan: Bukan Buku', 'newspaper'],
+  ['bahan-av', 'Laporan Bahan: Audio Visual', 'disc-3'],
 ];
 
 const Laporan = {
@@ -90,6 +93,8 @@ const Laporan = {
       L.sumber = 'tugasan, KPI, eviden, intervensi (analisis STRATEGI AI)';
       L.ringkasan = ['FAKTA:', ...r.fakta.map(x => '• ' + x), 'ANDAIAN (perlu disahkan):', ...(r.andaian.length ? r.andaian : ['tiada']).map(x => '• ' + x), 'CADANGAN (keputusan akhir oleh PGB):', ...r.cadangan.map(x => '• ' + x)];
       L.kolum = kolT; L.baris = Tugas.tertangguh().map(tr);
+    } else if (jenis.startsWith('bahan-')) {
+      Bahan.laporan(L, { 'bahan-buku': 'Buku', 'bahan-bukan-buku': 'Bukan Buku', 'bahan-av': 'Audio Visual' }[jenis]);
     }
     const sah = DB.q('laporan', l => l.jenis === jenis).sort((a, b) => b.tarikh_sah.localeCompare(a.tarikh_sah))[0];
     L.status = 'Draf — belum disahkan PGB';

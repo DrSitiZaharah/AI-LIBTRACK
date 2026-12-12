@@ -1,20 +1,40 @@
 'use strict';
 /* AI-LIBTRACK — kerangka aplikasi: log masuk, navigasi, penghala, notifikasi, tema */
 
-const NAV = [
-  ['papan-pemuka', 'Papan Pemuka', 'layout-dashboard'],
-  ['perancangan', 'Perancangan dan Takwim', 'calendar-days'],
-  ['tugasan', 'Pengurusan Tugasan GPM', 'list-checks'],
-  ['pusat-sumber', 'Pengurusan Pusat Sumber', 'library'],
-  ['nilam', 'Program NILAM dan Literasi', 'book-open'],
-  ['eviden', 'Pengurusan Eviden', 'folder-open'],
-  ['kpi', 'Pemantauan KPI', 'gauge'],
-  ['agen', 'Pusat Kawalan Agentic AI', 'bot'],
-  ['peringatan', 'Peringatan Pintar', 'bell-ring'],
-  ['bimbingan', 'Bimbingan dan Intervensi', 'handshake'],
-  ['laporan', 'Penjanaan Laporan', 'file-bar-chart'],
-  ['tetapan', 'Tetapan Sistem', 'settings'],
+const NAV_KUMP = [
+  { tajuk: '', item: [['papan-pemuka', 'Papan Pemuka', 'layout-dashboard']] },
+  { tajuk: 'Pengurusan dan Pentadbiran', ikon: 'briefcase', item: [
+    ['perancangan', 'Perancangan dan Takwim', 'calendar-days'],
+    ['tugasan', 'Pengurusan Tugasan GPM', 'list-checks'],
+    ['deskripsi-tugas', 'Deskripsi Tugas GPM', 'clipboard-list'],
+    ['fail-kuasa', 'Fail Kuasa', 'folder-lock'],
+    ['eviden', 'Pengurusan Eviden', 'folder-open'],
+    ['kpi', 'Pemantauan KPI', 'gauge'],
+    ['peringatan', 'Peringatan Pintar', 'bell-ring'],
+    ['bimbingan', 'Bimbingan dan Intervensi', 'handshake'],
+    ['agen', 'Pusat Kawalan Agentic AI', 'bot'],
+    ['laporan', 'Penjanaan Laporan', 'file-bar-chart'],
+    ['tetapan', 'Tetapan Sistem', 'settings'],
+    ['rubrik', 'Rubrik Pemantauan PSS Cemerlang', 'award'],
+  ] },
+  { tajuk: 'Organisasi Bahan', ikon: 'library', item: [
+    ['koleksi', 'Koleksi Bahan', 'library'],
+    ['inventori', 'Inventori', 'clipboard-check'],
+    ['statistik-bahan', 'Statistik Bahan', 'bar-chart-3'],
+    ['proses-teknik', 'Proses Teknik Bahan', 'stamp'],
+    ['perolehan', 'Perolehan Bahan', 'shopping-cart'],
+  ] },
+  { tajuk: 'Program Galakan Membaca', ikon: 'book-open', item: [
+    ['nilam', 'Program Bacaan NILAM', 'book-open-check'],
+    ['galakan', 'Aktiviti Galakan Membaca', 'megaphone'],
+  ] },
+  { tajuk: 'Literasi Maklumat', ikon: 'search', item: [
+    ['literasi', 'Aktiviti Literasi Maklumat', 'lightbulb'],
+    ['kelas-maklumat', 'Kelas Kemahiran Maklumat', 'graduation-cap'],
+  ] },
 ];
+const NAV = NAV_KUMP.flatMap(g => g.item);
+const ALIAS_LALUAN = { 'pusat-sumber': 'koleksi' };
 const TEMA = [
   { id: 'klasik', nama: 'Terang Klasik', mod: 'light', w: ['#f2f5f9', '#0f2a4a', '#0d9488'] },
   { id: 'lautan', nama: 'Biru Lautan', mod: 'light', w: ['#eef5fb', '#0c2d57', '#0369a1'] },
@@ -153,7 +173,7 @@ const App = {
         </div>
       </header>
       <nav class="sidebar" aria-label="Menu utama">
-        ${NAV.map(([k, l, i], n) => `<a href="#/${k}" data-r="${k}">${ic(i)}<span>${n + 1}. ${esc(l)}</span></a>`).join('')}
+        ${NAV_KUMP.map((g, n) => (g.tajuk ? `<div class="nav-h">${n}. ${esc(g.tajuk)}</div>` : '') + g.item.map(([k, l, i]) => `<a href="#/${k}" data-r="${k}">${ic(i)}<span>${esc(l)}</span></a>`).join('')).join('')}
         <div class="side-foot">${Config.demo() ? '<span class="tag-demo">Mod Demonstrasi</span>' : '<span class="badge b-ok">Mod Produksi</span>'}${Awan.aktif ? ' <span id="awan-st" class="badge b-ok">Awan: diselaraskan</span>' : ' <span class="badge">Luar Talian: data peranti</span>'}</div>
       </nav>
       <div class="scrim" onclick="document.body.classList.remove('nav-open')"></div>
@@ -167,7 +187,8 @@ const App = {
 
   parse() {
     const h = location.hash.replace(/^#\/?/, '') || 'papan-pemuka';
-    const [r, qs] = h.split('?');
+    let [r, qs] = h.split('?');
+    r = ALIAS_LALUAN[r] || r;
     return { r: Pages[r] ? r : 'papan-pemuka', q: Object.fromEntries(new URLSearchParams(qs || '')) };
   },
   route(keepFocus) {

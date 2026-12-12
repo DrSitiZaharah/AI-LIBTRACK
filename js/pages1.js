@@ -50,6 +50,7 @@ Pages['papan-pemuka'] = {
         ${stat('Peringatan Telah Dihantar', p.length, 'send', 'navy', Config.demo() ? 'Termasuk simulasi' : '', '#/peringatan')}
         ${stat('Intervensi Sedang Dilaksanakan', DB.q('intervensi', i => i.status === 'Sedang Dilaksanakan').length, 'handshake', 'teal', `${DB.q('intervensi', i => i.status === 'Menunggu Kelulusan PGB').length} menunggu kelulusan`, '#/bimbingan')}
       </div>
+      ${panelBahagian()}
       <div class="grid g2">
         ${kad('Graf Prestasi Bulanan (Skor KPI)', '<div class="chart"><canvas id="c-bulanan"></canvas></div>', '', 'trending-up')}
         ${kad('Carta Status Tugasan', '<div class="chart"><canvas id="c-status"></canvas></div>', '', 'pie-chart')}
@@ -79,6 +80,7 @@ Pages['papan-pemuka'] = {
         ${stat('Selesai dan Disahkan', T.filter(t => t.status === 'Selesai dan Disahkan').length, 'check-circle-2', 'ok')}
         ${stat('Skor KPI PSS', k.skor + '%', 'gauge', 'teal', k.tahap, '#/kpi')}
       </div>
+      ${panelBahagian()}
       <div class="grid g2 kiri-lebar">
         ${kad('Tugasan Aktif Saya', jadual(['Tugasan', 'Tarikh Akhir', 'Kemajuan', 'Kelewatan'], aktif.map(t => [`<a href="#/tugasan?id=${t.id}">${esc(t.nama)}</a><div class="sub-baris">${badge(t.status)}${btn('Kemas kini', `Tugasan.kemaskini('${t.id}')`, 'sm ghost', 'pencil')}</div>`, fmtPendekN(t.tarikh_akhir), `<span class="nowrap">${progress(t.kemajuan)}</span>`, `<span class="nowrap">${lewatBadge(t)}</span>`]), 'Tiada tugasan aktif.'), '', 'clipboard-list')}
         ${kad('Peringatan Diterima', jadual(['Masa', 'Tugasan', 'Saluran', ''], p.map(x => [fmtMasaPendek(x.masa), esc(x.tugasan_id), badge(x.saluran, 'info'), x.saluran !== 'sistem' && x.tugasan_id ? btn('Balas', `Peringatan.balas('${x.tugasan_id}','${x.id}')`, 'sm') : '']), 'Tiada peringatan.'), '', 'bell')}
@@ -273,53 +275,22 @@ const Tugasan = {
   },
 };
 
-/* =================== 4. PENGURUSAN PUSAT SUMBER =================== */
-Pages['pusat-sumber'] = {
-  render() {
-    const t = PS.pss, boleh = Auth.can('koleksi.urus');
-    let isi = '';
-    if (t === 'koleksi') {
-      const k = DB.q('koleksi');
-      const j = k.reduce((s, c) => s + c.jumlah, 0);
-      isi = `<div class="stats s3">${stat('Jumlah Koleksi', j.toLocaleString('ms-MY'), 'library', 'navy')}${stat('Sedang Dipinjam', k.reduce((s, c) => s + c.dipinjam, 0), 'book-up', 'info')}${stat('Item Rosak', k.reduce((s, c) => s + c.rosak, 0), 'book-x', 'warn')}</div>
-        ${kad('Koleksi dan Inventori', jadual(['Kategori', 'Jumlah', 'Dipinjam', 'Rosak', 'Tersedia', 'Lokasi', ''], k.map(c => [esc(c.kategori) + ' ' + demoTag(c), c.jumlah, c.dipinjam, c.rosak, c.jumlah - c.dipinjam - c.rosak, esc(c.lokasi), boleh ? btn(ic('pencil'), `PSS.koleksi('${c.id}')`, 'icon-btn sm') : ''])),
-          btn('URUS AI: Semak Koleksi', 'PSS.semakKoleksi()', 'sm ghost', 'sparkles') + (boleh ? btn('Tambah', 'PSS.koleksi()', 'sm primary', 'plus') : ''))}`;
-    } else if (t === 'statistik') {
-      const p = DB.q('pinjaman').sort((a, b) => a.bulan.localeCompare(b.bulan));
-      isi = `<div class="grid g2">${kad('Trend Penggunaan PSS', '<div class="chart"><canvas id="c-pinjam"></canvas></div>', btn('URUS AI: Analisis Penggunaan', 'PSS.analisis()', 'sm ghost', 'sparkles'), 'line-chart')}
-        ${kad('Rekod Bulanan (agregat — tiada data peribadi murid)', jadual(['Bulan', 'Pinjaman', 'Pengunjung', 'Pinjaman Digital'], p.map(x => [fmtBulan(x.bulan) + ' ' + demoTag(x), x.bil_pinjaman, x.bil_pengunjung, x.pinjaman_digital])), boleh ? btn('Rekod Bulan', 'PSS.pinjaman()', 'sm primary', 'plus') : '')}</div>`;
-    } else {
-      const a = DB.q('aktiviti_pss').sort((x, y) => (y.tarikh || '').localeCompare(x.tarikh || ''));
-      const b2 = Auth.can('aktiviti.urus');
-      isi = kad('Aktiviti PSS', jadual(['Aktiviti', 'Tarikh', 'Tempat', 'Peserta', 'Status', 'Laporan', ''], a.map(x => [`<b>${esc(x.nama)}</b> ${demoTag(x)}`, fmtPendekN(x.tarikh), esc(x.tempat || '—'), x.bil_peserta ?? '—', badge(x.status), x.laporan_lengkap ? badge('Lengkap', 'ok') : badge('Belum lengkap', 'warn'),
-        `<div class="row">${btn('Jana Laporan', `PSS.janaLaporan('${x.id}')`, 'sm', 'file-text')}${b2 ? btn(ic('pencil'), `PSS.aktiviti('${x.id}')`, 'icon-btn sm') : ''}</div>`])),
-        btn('URUS AI: Semak Kelengkapan', 'Agen.urusSemak()', 'sm ghost', 'sparkles') + (b2 ? btn('Aktiviti Baharu', 'PSS.aktiviti()', 'sm primary', 'plus') : ''));
-    }
-    return kepala('Pengurusan Pusat Sumber', 'Koleksi, inventori, statistik penggunaan dan aktiviti PSS') + tabs([['koleksi', 'Koleksi & Inventori'], ['statistik', 'Statistik Penggunaan'], ['aktiviti', 'Aktiviti PSS']], t, 'pssTab') + isi;
-  },
-  after() {
-    if (PS.pss !== 'statistik' || !window.Chart) return;
-    const p = DB.q('pinjaman').sort((a, b) => a.bulan.localeCompare(b.bulan));
-    App.chart('c-pinjam', { type: 'bar', data: { labels: p.map(x => fmtBulan(x.bulan).slice(0, 3)), datasets: [{ label: 'Pinjaman', data: p.map(x => x.bil_pinjaman), backgroundColor: css('--teal') }, { label: 'Pengunjung', data: p.map(x => x.bil_pengunjung), backgroundColor: css('--navy-2') }, { type: 'line', label: 'Pinjaman digital (paksi kanan)', data: p.map(x => x.pinjaman_digital), borderColor: css('--gold'), backgroundColor: css('--gold'), yAxisID: 'y1', tension: .3 }] }, options: { scales: { y: { beginAtZero: true }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } } } });
-  },
-};
-function pssTab(k) { PS.pss = k; App.route(); }
-
+/* =================== ORGANISASI BAHAN & AKTIVITI: tindakan (halaman di pages3.js) =================== */
 const PSS = {
   koleksi(id) {
     const k = id ? DB.get('koleksi', id) : {};
-    UI.modal({ tajuk: id ? 'Sunting Koleksi' : 'Tambah Kategori Koleksi', isi: `<div class="form"><label>Kategori<input name="kategori" maxlength="100" value="${esc(k.kategori || '')}"></label><div class="f2"><label>Jumlah<input type="number" min="0" name="jumlah" value="${k.jumlah ?? 0}"></label><label>Dipinjam<input type="number" min="0" name="dipinjam" value="${k.dipinjam ?? 0}"></label></div><div class="f2"><label>Rosak<input type="number" min="0" name="rosak" value="${k.rosak ?? 0}"></label><label>Lokasi<input name="lokasi" maxlength="80" value="${esc(k.lokasi || '')}"></label></div></div>`,
+    UI.modal({ tajuk: id ? 'Sunting Koleksi' : 'Tambah Kategori Koleksi', isi: `<div class="form"><div class="f2"><label>Kategori<input name="kategori" maxlength="100" value="${esc(k.kategori || '')}"></label><label>Jenis bahan<select name="jenis">${UI.pilihan(JENIS_BAHAN, jenisBahan(k))}</select></label></div><div class="f2"><label>Jumlah<input type="number" min="0" name="jumlah" value="${k.jumlah ?? 0}"></label><label>Dipinjam<input type="number" min="0" name="dipinjam" value="${k.dipinjam ?? 0}"></label></div><div class="f2"><label>Rosak<input type="number" min="0" name="rosak" value="${k.rosak ?? 0}"></label><label>Lokasi<input name="lokasi" maxlength="80" value="${esc(k.lokasi || '')}"></label></div></div>`,
       butang: [{ label: 'Simpan', kelas: 'primary', onClick: (c, el) => { Auth.perlu('koleksi.urus'); const d = UI.data(el); wajib(d, [['kategori', 'Kategori'], ['jumlah', 'Jumlah']]); if (d.dipinjam + d.rosak > d.jumlah) throw new Error('Dipinjam + rosak melebihi jumlah koleksi.'); id ? DB.update('koleksi', id, d) : DB.insert('koleksi', d); Audit.log('Koleksi dikemas kini', d.kategori); c(); App.route(); } }] });
   },
   pinjaman() {
     UI.modal({ tajuk: 'Rekod Statistik Bulanan', isi: `<div class="form"><label>Bulan<input type="month" name="bulan" value="${bulanIni()}"></label><div class="f2"><label>Bilangan pinjaman<input type="number" min="0" name="bil_pinjaman"></label><label>Bilangan pengunjung<input type="number" min="0" name="bil_pengunjung"></label></div><label>Pinjaman digital<input type="number" min="0" name="pinjaman_digital" value="0"></label><p class="note">${ic('shield')} Rekod agregat sahaja — tiada nama atau data peribadi murid disimpan.</p></div>`,
       butang: [{ label: 'Simpan', kelas: 'primary', onClick: (c, el) => { Auth.perlu('koleksi.urus'); const d = UI.data(el); wajib(d, [['bulan', 'Bulan'], ['bil_pinjaman', 'Bilangan pinjaman'], ['bil_pengunjung', 'Bilangan pengunjung']]); const ada = DB.q('pinjaman', p => p.bulan === d.bulan)[0]; ada ? DB.update('pinjaman', ada.id, d) : DB.insert('pinjaman', d); Audit.log('Statistik penggunaan', d.bulan); c(); App.route(); } }] });
   },
-  aktiviti(id) {
-    const a = id ? DB.get('aktiviti_pss', id) : {};
+  aktiviti(id, bidang) {
+    const a = id ? DB.get('aktiviti_pss', id) : { bidang: bidang || 'Galakan Membaca' };
     const f = (k, l, type = 'text') => type === 'area' ? `<label>${l}<textarea name="${k}" maxlength="1000">${esc(a[k] ?? '')}</textarea></label>` : `<label>${l}<input type="${type}" name="${k}" value="${esc(a[k] ?? '')}"></label>`;
     UI.modal({ tajuk: id ? 'Sunting Aktiviti PSS' : 'Aktiviti PSS Baharu', lebar: 'wide', isi: `<div class="form">${f('nama', 'Nama program')}<div class="f2">${f('tarikh', 'Tarikh', 'date')}${f('tempat', 'Tempat')}</div>${f('objektif', 'Objektif', 'area')}<div class="f2">${f('sasaran', 'Sasaran peserta')}${f('bil_peserta', 'Bilangan peserta', 'number')}</div>${f('aktiviti', 'Aktiviti yang dilaksanakan', 'area')}${f('pencapaian', 'Pencapaian', 'area')}${f('cabaran', 'Cabaran', 'area')}${f('cadangan', 'Cadangan penambahbaikan', 'area')}
-      <div class="f2"><label>Status<select name="status">${UI.pilihan(['Dirancang', 'Selesai'], a.status)}</select></label><label>Tugasan berkaitan<select name="tugasan_id"><option value="">— Tiada —</option>${UI.pilihan(DB.q('tugasan').map(t => [t.id, `${t.id} ${t.nama}`]), a.tugasan_id)}</select></label></div>
+      <div class="f2"><label>Bidang<select name="bidang">${UI.pilihan(['Galakan Membaca', 'Literasi Maklumat'], bidangAktiviti(a))}</select></label><label>Status<select name="status">${UI.pilihan(['Dirancang', 'Selesai'], a.status)}</select></label></div><div class="f2"><label>Tugasan berkaitan<select name="tugasan_id"><option value="">— Tiada —</option>${UI.pilihan(DB.q('tugasan').map(t => [t.id, `${t.id} ${t.nama}`]), a.tugasan_id)}</select></label></div>
       <label class="chk"><input type="checkbox" name="laporan_lengkap" ${a.laporan_lengkap ? 'checked' : ''}> Laporan aktiviti telah lengkap</label></div>`,
       butang: [{ label: 'Simpan', kelas: 'primary', onClick: (c, el) => {
         Auth.perlu('aktiviti.urus');
@@ -340,34 +311,7 @@ const PSS = {
   analisis() { const r = URUS.analisisPenggunaan(); Agen.papar('URUS AI — Analisis Penggunaan PSS', Agen.faktaAndaian(r.fakta, r.andaian)); },
 };
 
-/* =================== 5. PROGRAM NILAM DAN LITERASI =================== */
-Pages['nilam'] = {
-  render() {
-    const semua = DB.q('program_nilam');
-    const bulanSenarai = [...new Set(semua.map(n => n.bulan))].sort().reverse();
-    const m = PS.nilamBulan || bulanSenarai[0] || bulanIni();
-    const r = semua.filter(n => n.bulan === m).sort((a, b) => a.kelas.localeCompare(b.kelas));
-    const murid = r.reduce((s, n) => s + n.bil_murid, 0), bac = r.reduce((s, n) => s + n.jumlah_bacaan, 0);
-    const bawah = r.filter(n => n.jumlah_bacaan / n.bil_murid < n.sasaran_per_murid);
-    const lit = DB.q('aktiviti_pss');
-    return kepala('Program NILAM dan Literasi', 'Rekod bacaan diagregat mengikut kelas (tiada data peribadi murid dihantar ke AI)', Auth.can('nilam.urus') ? btn('Rekod NILAM', 'Nilam.borang()', 'primary', 'plus') : '') + `
-      <div class="filters card"><label>Bulan <select onchange="PS.nilamBulan=this.value;App.route()">${UI.pilihan(bulanSenarai.map(b => [b, fmtBulan(b)]), m)}</select></label></div>
-      <div class="stats s3">${stat('Jumlah Bacaan', bac, 'book-open', 'teal', fmtBulan(m))}${stat('Purata Bacaan / Murid', murid ? (bac / murid).toFixed(2) : 0, 'user-round', 'navy', 'Sasaran 4 buah')}${stat('Kelas Bawah Sasaran', bawah.length, 'trending-down', bawah.length ? 'warn' : 'ok')}</div>
-      <div class="grid g2">
-        ${kad('Bacaan Mengikut Kelas', '<div class="chart"><canvas id="c-nilam"></canvas></div>', '', 'bar-chart-3')}
-        ${kad('Analisis URUS AI', `<ul class="bul">${bawah.length ? bawah.map(n => `<li>${esc(n.kelas)}: purata ${(n.jumlah_bacaan / n.bil_murid).toFixed(2)} buah/murid — di bawah sasaran ${n.sasaran_per_murid}. <i>Cadangan: sesi bacaan berpandu bersama guru kelas.</i></li>`).join('') : '<li>Semua kelas mencapai sasaran.</li>'}</ul><p class="note">${ic('info')} Fakta dikira daripada rekod kelas; cadangan perlu dinilai oleh GPM.</p>`, '', 'sparkles')}
-      </div>
-      ${kad(`Rekod NILAM — ${fmtBulan(m)}`, jadual(['Kelas', 'Bil. Murid', 'Jumlah Bacaan', 'Purata / Murid', 'Sasaran', 'Status', ''], r.map(n => { const p = n.jumlah_bacaan / n.bil_murid; return [esc(n.kelas) + ' ' + demoTag(n), n.bil_murid, n.jumlah_bacaan, p.toFixed(2), n.sasaran_per_murid, p >= n.sasaran_per_murid ? badge('Capai', 'ok') : badge('Bawah sasaran', 'warn'), Auth.can('nilam.urus') ? btn(ic('pencil'), `Nilam.borang('${n.id}')`, 'icon-btn sm') : '']; })))}
-      ${kad('Program Literasi', jadual(['Program', 'Tarikh', 'Peserta', 'Status'], lit.map(a => [esc(a.nama), fmtPendekN(a.tarikh), a.bil_peserta ?? '—', badge(a.status)])))}`;
-  },
-  after() {
-    if (!window.Chart) return;
-    const semua = DB.q('program_nilam');
-    const m = PS.nilamBulan || [...new Set(semua.map(n => n.bulan))].sort().reverse()[0];
-    const r = semua.filter(n => n.bulan === m).sort((a, b) => a.kelas.localeCompare(b.kelas));
-    App.chart('c-nilam', { type: 'bar', data: { labels: r.map(n => n.kelas), datasets: [{ label: 'Purata bacaan / murid', data: r.map(n => +(n.jumlah_bacaan / n.bil_murid).toFixed(2)), backgroundColor: r.map(n => n.jumlah_bacaan / n.bil_murid >= n.sasaran_per_murid ? css('--teal') : css('--gold')) }, { type: 'line', label: 'Sasaran', data: r.map(n => n.sasaran_per_murid), borderColor: css('--err'), borderDash: [6, 4], pointRadius: 0 }] } });
-  },
-};
+/* =================== PROGRAM NILAM: borang (halaman di pages3.js) =================== */
 const Nilam = {
   borang(id) {
     const n = id ? DB.get('program_nilam', id) : { bulan: bulanIni(), sasaran_per_murid: 4 };

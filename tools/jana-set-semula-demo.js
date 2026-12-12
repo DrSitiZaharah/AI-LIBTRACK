@@ -54,3 +54,23 @@ select 'Data Demonstrasi telah diset semula: ' || count(*) || ' rekod' as hasil 
 `;
 fs.writeFileSync(path.join(root, 'supabase', 'set-semula-demo.sql'), sql);
 console.log(`supabase/set-semula-demo.sql dijana: ${biasa.length} rekod data, ${pengguna.length} akaun demo, ${tetapan.length} tetapan.`);
+
+/* Mod tambahan: node tools/jana-set-semula-demo.js --tambah
+   Hanya MENAMBAH Data Demonstrasi bagi modul baharu (tiada rekod sedia ada dipadam atau ditimpa). */
+if (process.argv.includes('--tambah')) {
+  const BARU = vm.runInContext('JADUAL_BAHARU', ctx);
+  const v = BARU.flatMap(t => d[t].map(r => `(${q(t)},${q(r.id)},${q(r.sekolah_id)},${q(JSON.stringify(r))}::jsonb)`));
+  const bid = d.aktiviti_pss.map(a => `when ${q(a.id)} then ${q(a.bidang)}`).join(' ');
+  fs.writeFileSync(path.join(root, 'supabase', 'tambah-modul-baharu.sql'), `-- AI-LIBTRACK — Tambah Data Demonstrasi modul 4 bahagian (dijana ${new Date().toISOString()})
+begin;
+insert into public.rekod (jadual, id, sekolah_id, data) values
+${v.join(',\n')}
+on conflict (jadual, id) do nothing;
+-- Bidang aktiviti demo (Galakan Membaca / Literasi Maklumat) jika belum ditetapkan
+update public.rekod set data = data || jsonb_build_object('bidang', case id ${bid} end), dikemaskini = now()
+ where jadual = 'aktiviti_pss' and not (data ? 'bidang') and id in (${d.aktiviti_pss.map(a => q(a.id)).join(',')});
+commit;
+select jadual, count(*) from public.rekod where jadual in (${BARU.map(q).join(',')}) group by jadual order by jadual;
+`);
+  console.log(`supabase/tambah-modul-baharu.sql dijana: ${v.length} rekod modul baharu.`);
+}

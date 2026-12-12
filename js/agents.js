@@ -233,7 +233,7 @@ Sistem AI-LIBTRACK
     if (!isu) return;
     const t = isu.tugasan_id && DB.get('tugasan', isu.tugasan_id);
     if (!t) {
-      Notif.add({ peranan: 'GPM', tajuk: 'Dokumentasi belum lengkap', mesej: isu.butiran.join('; '), sumber: this.nama, pautan: '#/pusat-sumber' });
+      Notif.add({ peranan: 'GPM', tajuk: 'Dokumentasi belum lengkap', mesej: isu.butiran.join('; '), sumber: this.nama, pautan: (a => '#/' + (a && bidangAktiviti(a) === 'Literasi Maklumat' ? 'literasi' : 'galakan'))(isu.aktiviti_id && DB.get('aktiviti_pss', isu.aktiviti_id)) });
       logAgen(this.nama, 'semak_isu', { sebab: `Isu ${isu.id} daripada URUS AI`, data: `isu ${isu.id}`, keputusan: 'Tiada tugasan berkaitan; GPM dimaklumkan melalui notifikasi sistem.' });
       return;
     }

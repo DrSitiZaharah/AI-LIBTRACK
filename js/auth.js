@@ -4,9 +4,9 @@
 
 const KEBENARAN = {
   PGB: ['tugasan.cipta', 'tugasan.sahkan', 'eviden.semak', 'intervensi.lulus', 'laporan.lulus', 'laporan.jana', 'kpi.sahkan', 'kpi.konfig', 'kpi.isi',
-    'bimbingan.urus', 'takwim.urus', 'agen.jalan', 'pantau.konfig'],
+    'bimbingan.urus', 'takwim.urus', 'agen.jalan', 'pantau.konfig', 'deskripsi.urus', 'failkuasa.urus', 'rubrik.isi', 'pelupusan.lulus'],
   GPM: ['tugasan.kemaskini', 'eviden.muatnaik', 'aktiviti.urus', 'nilam.urus', 'koleksi.urus', 'laporan.jana', 'bantuan.mohon', 'takwim.urus',
-    'agen.jalan', 'kpi.isi', 'respons.hantar'],
+    'agen.jalan', 'kpi.isi', 'respons.hantar', 'failkuasa.urus', 'rubrik.isi'],
   ADMIN: ['pengguna.urus', 'sekolah.urus', 'integrasi.urus', 'keselamatan.urus', 'audit.lihat', 'agen.jalan', 'pantau.konfig'],
 };
 const NAMA_PERANAN = { PGB: 'Pengetua / Guru Besar', GPM: 'Guru Perpustakaan dan Media', ADMIN: 'Pentadbir Sistem' };

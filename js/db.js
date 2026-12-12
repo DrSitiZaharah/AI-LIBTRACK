@@ -8,12 +8,18 @@ const TABLES = [
   'persetujuan_notifikasi', 'respons_whatsapp', 'sesi_bimbingan', 'intervensi', 'aktiviti_agen', 'log_audit',
   // jadual sokongan
   'notifikasi', 'isu', 'laporan', 'peristiwa', 'tetapan',
+  // modul 4 bahagian (Pengurusan, Organisasi Bahan, Galakan Membaca, Literasi Maklumat)
+  'deskripsi_tugas', 'fail_kuasa', 'rubrik_pss', 'pelupusan', 'koleksi_ddc', 'proses_teknik', 'perolehan',
+  'anugerah_nilam', 'teknik_bacaan', 'kelas_maklumat',
 ];
+const JADUAL_BAHARU = ['deskripsi_tugas', 'fail_kuasa', 'rubrik_pss', 'pelupusan', 'koleksi_ddc', 'proses_teknik', 'perolehan', 'anugerah_nilam', 'teknik_bacaan', 'kelas_maklumat'];
 const PREFIX = {
   tugasan: 'T', kemajuan_tugasan: 'KT', perancangan: 'PR', aktiviti_pss: 'AK', koleksi: 'KO', pinjaman: 'PJ', program_nilam: 'NL',
   eviden: 'EV', semakan_eviden: 'SE', indikator_kpi: 'IN', skor_kpi: 'SK', peringatan: 'PG', persetujuan_notifikasi: 'PN',
   respons_whatsapp: 'RW', sesi_bimbingan: 'SB', intervensi: 'IV', aktiviti_agen: 'AG', log_audit: 'LA', notifikasi: 'NF',
   isu: 'IS', laporan: 'LP', peristiwa: 'PE', tetapan: 'TP', pengguna: 'U', sekolah: 'SEK',
+  deskripsi_tugas: 'DT', fail_kuasa: 'FK', rubrik_pss: 'RB', pelupusan: 'PL', koleksi_ddc: 'DDC', proses_teknik: 'PT', perolehan: 'PO',
+  anugerah_nilam: 'AN', teknik_bacaan: 'TB', kelas_maklumat: 'KM',
 };
 
 const DB = {
@@ -25,6 +31,11 @@ const DB = {
     if (!this.d || !this.d.versi) { this.d = Seed.build(); this.save(); }
     TABLES.forEach(t => { if (!Array.isArray(this.d[t])) this.d[t] = []; });
     if (!this.d.global) this.d.global = { sesi_minit: 30, maks_cubaan: 5 };
+    if ((this.d.versi || 1) < 2) { // naik taraf: isi Data Demonstrasi bagi modul baharu
+      const s = Seed.build();
+      JADUAL_BAHARU.forEach(t => { if (!this.d[t].length) this.d[t] = s[t]; });
+      this.d.versi = 2; this.save();
+    }
   },
   save() {
     if (Awan.aktif) {

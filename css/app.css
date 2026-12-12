@@ -89,6 +89,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; backgr
 .sidebar { background: var(--side); color: var(--side-tx); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 64px; height: calc(100vh - 64px); overflow-y: auto; }
 .sidebar a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: var(--side-tx); font-weight: 500; font-size: 13.5px; transition: .15s; }
 .sidebar a:hover { background: rgba(255,255,255,.07); color: #fff; text-decoration: none; }
+.nav-h { margin: 14px 10px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--side-tx); opacity: .62; }
 .sidebar a.on { background: linear-gradient(90deg, rgba(20,184,166,.28), rgba(20,184,166,.08)); color: #fff; box-shadow: inset 3px 0 0 var(--gold); }
 .side-foot { margin-top: auto; padding: 12px; }
 .main { padding: 24px 28px 48px; min-width: 0; }
@@ -317,6 +318,24 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
   .page-h h1 { font-size: 20px; } .npanel { position: fixed; left: 8px; right: 8px; width: auto; top: 60px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* Panel 4 bahagian (papan pemuka) */
+.bhg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.bhg { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--bhg); border-radius: 14px; padding: 14px 16px; }
+.bhg-1 { --bhg: var(--navy-2); } .bhg-2 { --bhg: var(--teal); } .bhg-3 { --bhg: var(--gold); } .bhg-4 { --bhg: var(--info); }
+.bhg-h { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.bhg-h h2 { font-size: 15px; margin: 0 0 2px; } .bhg-h small { color: var(--muted); }
+.bhg-ic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--bhg); background: color-mix(in srgb, var(--bhg) 14%, transparent); }
+.bhg-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.bhg-l a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12.5px; font-weight: 500; }
+.bhg-l a:hover { border-color: var(--bhg); color: var(--bhg); text-decoration: none; }
+.bhg-l .ic { width: 14px; height: 14px; }
+/* Proses teknik & nisbah */
+.paip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.paip > div { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.paip > div.ada { border-color: var(--teal); } .paip b { font-size: 22px; } .paip small { color: var(--muted); font-size: 11.5px; }
+.nisbah-v { font-size: 36px; font-weight: 800; color: var(--teal); line-height: 1.1; }
+.t-warn { color: var(--warn); } .t-ok { color: var(--ok); }
+@media (max-width: 760px) { .bhg-grid { grid-template-columns: 1fr; } .paip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media print { .sidebar, .topbar, .page-act, .btn { display: none !important; } .shell { display: block; } }
 
 /* AI generatif */
