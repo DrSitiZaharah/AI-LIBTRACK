@@ -79,9 +79,9 @@ Pages['papan-pemuka'] = {
         ${stat('Selesai dan Disahkan', T.filter(t => t.status === 'Selesai dan Disahkan').length, 'check-circle-2', 'ok')}
         ${stat('Skor KPI PSS', k.skor + '%', 'gauge', 'teal', k.tahap, '#/kpi')}
       </div>
-      <div class="grid g2">
-        ${kad('Tugasan Aktif Saya', jadual(['Tugasan', 'Tarikh Akhir', 'Kemajuan', 'Kelewatan', ''], aktif.map(t => [`<a href="#/tugasan?id=${t.id}">${esc(t.nama)}</a><br>${badge(t.status)}`, fmtT(t.tarikh_akhir), progress(t.kemajuan), lewatBadge(t), btn('Kemas kini', `Tugasan.kemaskini('${t.id}')`, 'sm')]), 'Tiada tugasan aktif.'), '', 'clipboard-list')}
-        ${kad('Peringatan Diterima', jadual(['Masa', 'Tugasan', 'Saluran', ''], p.map(x => [fmtMasa(x.masa), esc(x.tugasan_id), badge(x.saluran, 'info'), x.saluran !== 'sistem' && x.tugasan_id ? btn('Balas', `Peringatan.balas('${x.tugasan_id}','${x.id}')`, 'sm') : '']), 'Tiada peringatan.'), '', 'bell')}
+      <div class="grid g2 kiri-lebar">
+        ${kad('Tugasan Aktif Saya', jadual(['Tugasan', 'Tarikh Akhir', 'Kemajuan', 'Kelewatan'], aktif.map(t => [`<a href="#/tugasan?id=${t.id}">${esc(t.nama)}</a><div class="sub-baris">${badge(t.status)}${btn('Kemas kini', `Tugasan.kemaskini('${t.id}')`, 'sm ghost', 'pencil')}</div>`, fmtPendekN(t.tarikh_akhir), `<span class="nowrap">${progress(t.kemajuan)}</span>`, `<span class="nowrap">${lewatBadge(t)}</span>`]), 'Tiada tugasan aktif.'), '', 'clipboard-list')}
+        ${kad('Peringatan Diterima', jadual(['Masa', 'Tugasan', 'Saluran', ''], p.map(x => [fmtMasaPendek(x.masa), esc(x.tugasan_id), badge(x.saluran, 'info'), x.saluran !== 'sistem' && x.tugasan_id ? btn('Balas', `Peringatan.balas('${x.tugasan_id}','${x.id}')`, 'sm') : '']), 'Tiada peringatan.'), '', 'bell')}
       </div>`;
   },
   admin() {
@@ -97,7 +97,7 @@ Pages['papan-pemuka'] = {
         ${stat('E-mel', c.emel_aktif && c.mod === 'produksi' ? 'Aktif' : 'Tidak aktif', 'mail', c.emel_aktif ? 'ok' : 'neutral')}
         ${stat('Ralat Agen', ralat, 'alert-triangle', ralat ? 'err' : 'ok')}
       </div>
-      ${kad('Log Audit Terkini', jadual(['Masa', 'Pengguna', 'Tindakan', 'Butiran'], audit.map(l => [fmtMasa(l.masa), esc(l.nama), esc(l.tindakan), esc(l.butiran)])), btn('Semua log', "PS.tetapan='audit';location.hash='#/tetapan'", 'sm ghost'), 'scroll-text')}`;
+      ${kad('Log Audit Terkini', jadual(['Masa', 'Pengguna', 'Tindakan', 'Butiran'], audit.map(l => [fmtMasaPendek(l.masa), esc(l.nama), esc(l.tindakan), esc(l.butiran)])), btn('Semua log', "PS.tetapan='audit';location.hash='#/tetapan'", 'sm ghost'), 'scroll-text')}`;
   },
   after() {
     if (Auth.user.peranan !== 'PGB' || !window.Chart) return;
@@ -132,7 +132,7 @@ Pages['perancangan'] = {
       (boleh ? btn('Entri Baharu', 'Takwim.borang()', 'ghost', 'plus') + btn('URUS AI: Cadang Takwim Tahunan', 'Takwim.cadang()', 'primary', 'sparkles') : '')) + `
       <section class="card"><div class="card-h"><div class="row">${btn(ic('chevron-left'), `PS.takwim='${tambahBulan(-1, m)}';App.route()`, 'icon-btn')}<h2>${fmtBulan(m)}</h2>${btn(ic('chevron-right'), `PS.takwim='${tambahBulan(1, m)}';App.route()`, 'icon-btn')}</div>${btn('Bulan ini', "PS.takwim=null;App.route()", 'sm ghost')}</div>
       <div class="cal">${HARI.map(h => `<div class="cal-h">${h.slice(0, 3)}</div>`).join('')}${sel}</div></section>
-      ${kad(`Senarai Entri — ${fmtBulan(m)}`, jadual(['Tarikh', 'Perkara', 'Jenis', 'Sumber', ''], semua.map(x => [fmtT(x.tarikh), x._j === 'tugasan' ? `<a href="#/tugasan?id=${x.id}">${esc(x.tajuk)}</a>` : esc(x.tajuk) + ' ' + demoTag(x), badge(x.jenis, x._j === 'tugasan' ? 'warn' : 'info'), esc(x.sumber || 'Tugasan'), x._j === 'takwim' && boleh ? btn(ic('trash-2'), `Takwim.padam('${x.id}')`, 'icon-btn sm', '') : ''])))}`;
+      ${kad(`Senarai Entri — ${fmtBulan(m)}`, jadual(['Tarikh', 'Perkara', 'Jenis', 'Sumber', ''], semua.map(x => [fmtPendekN(x.tarikh), x._j === 'tugasan' ? `<a href="#/tugasan?id=${x.id}">${esc(x.tajuk)}</a>` : esc(x.tajuk) + ' ' + demoTag(x), badge(x.jenis, x._j === 'tugasan' ? 'warn' : 'info'), esc(x.sumber || 'Tugasan'), x._j === 'takwim' && boleh ? btn(ic('trash-2'), `Takwim.padam('${x.id}')`, 'icon-btn sm', '') : ''])))}`;
   },
 };
 const Takwim = {
@@ -201,9 +201,9 @@ const Tugasan = {
         ${t.anggaran_siap ? `<dt>Anggaran siap (GPM)</dt><dd>${fmtT(t.anggaran_siap)}</dd>` : ''}
       </dl>
       <h4>${ic('folder-open')} Eviden (${ev.length})</h4>${ev.length ? `<ul class="bul">${ev.map(e => `<li>${esc(e.nama_fail)} — ${badge(e.status_semakan)}</li>`).join('')}</ul>` : '<p class="muted">Tiada eviden.</p>'}
-      <h4>${ic('history')} Sejarah Kemajuan</h4>${jadual(['Masa', 'Oleh', 'Status', 'Kemajuan', 'Catatan'], kem.map(k => [fmtMasa(k.masa), esc(namaPengguna(k.oleh)), badge(k.status), `${k.kemajuan}%`, esc(k.catatan)]))}
-      <h4>${ic('bell-ring')} Sejarah Peringatan</h4>${jadual(['Masa', 'Peringkat', 'Saluran', 'Status'], per.map(p => [fmtMasa(p.masa), esc(NAMA_PERINGKAT[p.peringkat] || p.peringkat), badge(p.saluran, 'info'), badge(p.status)]))}
-      ${res.length ? `<h4>${ic('message-square-reply')} Respons GPM</h4>${jadual(['Masa', 'Respons', 'Catatan'], res.map(r => [fmtMasa(r.masa), badge(r.respons, r.respons === 'PERLU BANTUAN' ? 'err' : r.respons === 'SELESAI' ? 'ok' : 'info'), esc(r.catatan)]))}` : ''}` });
+      <h4>${ic('history')} Sejarah Kemajuan</h4>${jadual(['Masa', 'Oleh', 'Status', 'Kemajuan', 'Catatan'], kem.map(k => [fmtMasaPendek(k.masa), esc(namaPendek(namaPengguna(k.oleh))), badge(k.status), `${k.kemajuan}%`, esc(k.catatan)]))}
+      <h4>${ic('bell-ring')} Sejarah Peringatan</h4>${jadual(['Masa', 'Peringkat', 'Saluran', 'Status'], per.map(p => [fmtMasaPendek(p.masa), esc(NAMA_PERINGKAT[p.peringkat] || p.peringkat), badge(p.saluran, 'info'), badge(p.status)]))}
+      ${res.length ? `<h4>${ic('message-square-reply')} Respons GPM</h4>${jadual(['Masa', 'Respons', 'Catatan'], res.map(r => [fmtMasaPendek(r.masa), badge(r.respons, r.respons === 'PERLU BANTUAN' ? 'err' : r.respons === 'SELESAI' ? 'ok' : 'info'), esc(r.catatan)]))}` : ''}` });
   },
   borang(id) {
     Auth.perlu('tugasan.cipta');
@@ -291,7 +291,7 @@ Pages['pusat-sumber'] = {
     } else {
       const a = DB.q('aktiviti_pss').sort((x, y) => (y.tarikh || '').localeCompare(x.tarikh || ''));
       const b2 = Auth.can('aktiviti.urus');
-      isi = kad('Aktiviti PSS', jadual(['Aktiviti', 'Tarikh', 'Tempat', 'Peserta', 'Status', 'Laporan', ''], a.map(x => [`<b>${esc(x.nama)}</b> ${demoTag(x)}`, fmtT(x.tarikh), esc(x.tempat || '—'), x.bil_peserta ?? '—', badge(x.status), x.laporan_lengkap ? badge('Lengkap', 'ok') : badge('Belum lengkap', 'warn'),
+      isi = kad('Aktiviti PSS', jadual(['Aktiviti', 'Tarikh', 'Tempat', 'Peserta', 'Status', 'Laporan', ''], a.map(x => [`<b>${esc(x.nama)}</b> ${demoTag(x)}`, fmtPendekN(x.tarikh), esc(x.tempat || '—'), x.bil_peserta ?? '—', badge(x.status), x.laporan_lengkap ? badge('Lengkap', 'ok') : badge('Belum lengkap', 'warn'),
         `<div class="row">${btn('Jana Laporan', `PSS.janaLaporan('${x.id}')`, 'sm', 'file-text')}${b2 ? btn(ic('pencil'), `PSS.aktiviti('${x.id}')`, 'icon-btn sm') : ''}</div>`])),
         btn('URUS AI: Semak Kelengkapan', 'Agen.urusSemak()', 'sm ghost', 'sparkles') + (b2 ? btn('Aktiviti Baharu', 'PSS.aktiviti()', 'sm primary', 'plus') : ''));
     }
@@ -300,7 +300,7 @@ Pages['pusat-sumber'] = {
   after() {
     if (PS.pss !== 'statistik' || !window.Chart) return;
     const p = DB.q('pinjaman').sort((a, b) => a.bulan.localeCompare(b.bulan));
-    App.chart('c-pinjam', { type: 'bar', data: { labels: p.map(x => fmtBulan(x.bulan).slice(0, 3)), datasets: [{ label: 'Pinjaman', data: p.map(x => x.bil_pinjaman), backgroundColor: css('--teal') }, { label: 'Pengunjung', data: p.map(x => x.bil_pengunjung), backgroundColor: css('--navy-2') }, { type: 'line', label: 'Pinjaman digital', data: p.map(x => x.pinjaman_digital), borderColor: css('--gold'), backgroundColor: css('--gold') }] } });
+    App.chart('c-pinjam', { type: 'bar', data: { labels: p.map(x => fmtBulan(x.bulan).slice(0, 3)), datasets: [{ label: 'Pinjaman', data: p.map(x => x.bil_pinjaman), backgroundColor: css('--teal') }, { label: 'Pengunjung', data: p.map(x => x.bil_pengunjung), backgroundColor: css('--navy-2') }, { type: 'line', label: 'Pinjaman digital (paksi kanan)', data: p.map(x => x.pinjaman_digital), borderColor: css('--gold'), backgroundColor: css('--gold'), yAxisID: 'y1', tension: .3 }] }, options: { scales: { y: { beginAtZero: true }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } } } });
   },
 };
 function pssTab(k) { PS.pss = k; App.route(); }
@@ -358,7 +358,7 @@ Pages['nilam'] = {
         ${kad('Analisis URUS AI', `<ul class="bul">${bawah.length ? bawah.map(n => `<li>${esc(n.kelas)}: purata ${(n.jumlah_bacaan / n.bil_murid).toFixed(2)} buah/murid — di bawah sasaran ${n.sasaran_per_murid}. <i>Cadangan: sesi bacaan berpandu bersama guru kelas.</i></li>`).join('') : '<li>Semua kelas mencapai sasaran.</li>'}</ul><p class="note">${ic('info')} Fakta dikira daripada rekod kelas; cadangan perlu dinilai oleh GPM.</p>`, '', 'sparkles')}
       </div>
       ${kad(`Rekod NILAM — ${fmtBulan(m)}`, jadual(['Kelas', 'Bil. Murid', 'Jumlah Bacaan', 'Purata / Murid', 'Sasaran', 'Status', ''], r.map(n => { const p = n.jumlah_bacaan / n.bil_murid; return [esc(n.kelas) + ' ' + demoTag(n), n.bil_murid, n.jumlah_bacaan, p.toFixed(2), n.sasaran_per_murid, p >= n.sasaran_per_murid ? badge('Capai', 'ok') : badge('Bawah sasaran', 'warn'), Auth.can('nilam.urus') ? btn(ic('pencil'), `Nilam.borang('${n.id}')`, 'icon-btn sm') : '']; })))}
-      ${kad('Program Literasi', jadual(['Program', 'Tarikh', 'Peserta', 'Status'], lit.map(a => [esc(a.nama), fmtT(a.tarikh), a.bil_peserta ?? '—', badge(a.status)])))}`;
+      ${kad('Program Literasi', jadual(['Program', 'Tarikh', 'Peserta', 'Status'], lit.map(a => [esc(a.nama), fmtPendekN(a.tarikh), a.bil_peserta ?? '—', badge(a.status)])))}`;
   },
   after() {
     if (!window.Chart) return;
@@ -392,7 +392,7 @@ Pages['eviden'] = {
         <div>${btn('Muat Naik', 'Eviden.muatNaik()', 'primary', 'upload')}</div></div>`, '', 'upload') : ''}
       <section class="card"><div class="filters"><select onchange="PS.eviden=this.value;App.route()" aria-label="Status semakan"><option value="">Semua status semakan</option>${UI.pilihan(['Belum Disemak', 'Disahkan', 'Perlu Pembetulan'], PS.eviden)}</select></div>
       ${jadual(['Nama Fail', 'Kategori', 'Pemilik', 'Tarikh Muat Naik', 'Pautan', 'Status Semakan', 'Komen PGB', ''], E.map(e => [
-        `${ic(e.jenis.startsWith('image') ? 'image' : e.jenis.includes('pdf') ? 'file-text' : e.jenis.includes('sheet') ? 'file-spreadsheet' : 'file')} ${esc(e.nama_fail)} ${demoTag(e)}`, esc(e.kategori), esc(namaPengguna(e.pemilik_id)), fmtMasa(e.tarikh_muat_naik),
+        `${ic(e.jenis.startsWith('image') ? 'image' : e.jenis.includes('pdf') ? 'file-text' : e.jenis.includes('sheet') ? 'file-spreadsheet' : 'file')} ${esc(e.nama_fail)} ${demoTag(e)}`, esc(e.kategori), esc(namaPendek(namaPengguna(e.pemilik_id))), fmtMasaPendek(e.tarikh_muat_naik),
         [e.tugasan_id && `<a href="#/tugasan?id=${e.tugasan_id}">${e.tugasan_id}</a>`, e.aktiviti_id && esc(e.aktiviti_id)].filter(Boolean).join(', ') || '—',
         badge(e.status_semakan), esc(e.komen_pgb || '—'),
         `<div class="row">${btn(ic('eye'), `Eviden.lihat('${e.id}')`, 'icon-btn sm')}${btn(ic('history'), `Eviden.sejarah('${e.id}')`, 'icon-btn sm')}${Auth.can('eviden.semak') ? btn('Semak', `Eviden.semak('${e.id}')`, 'sm') : ''}${e.pemilik_id === Auth.user.id ? btn(ic('tag'), `Eviden.kategori('${e.id}')`, 'icon-btn sm') : ''}</div>`]))}</section>`;
@@ -441,7 +441,7 @@ const Eviden = {
   sejarah(id) {
     const e = DB.get('eviden', id);
     const s = DB.q('semakan_eviden', x => x.eviden_id === id);
-    UI.modal({ tajuk: `Sejarah Perubahan — ${e.nama_fail}`, isi: jadual(['Masa', 'Oleh', 'Tindakan'], (e.sejarah || []).map(h => [fmtMasa(h.masa), esc(namaPengguna(h.oleh)), esc(h.tindakan)])) + '<h4>Rekod Semakan PGB</h4>' + jadual(['Masa', 'Keputusan', 'Komen'], s.map(x => [fmtMasa(x.masa), badge(x.keputusan), esc(x.komen)])) });
+    UI.modal({ tajuk: `Sejarah Perubahan — ${e.nama_fail}`, isi: jadual(['Masa', 'Oleh', 'Tindakan'], (e.sejarah || []).map(h => [fmtMasaPendek(h.masa), esc(namaPendek(namaPengguna(h.oleh))), esc(h.tindakan)])) + '<h4>Rekod Semakan PGB</h4>' + jadual(['Masa', 'Keputusan', 'Komen'], s.map(x => [fmtMasaPendek(x.masa), badge(x.keputusan), esc(x.komen)])) });
   },
   semak(id) {
     const e = DB.get('eviden', id);

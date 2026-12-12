@@ -77,7 +77,7 @@ const AI = {
   },
 
   kotak(j) {
-    return `<div class="ai-out">${this.html(j.teks)}<p class="ai-meta">${ic('sparkles')} Dijana oleh AI (${esc(j.model)}) berdasarkan data sistem. Sila semak sebelum digunakan — keputusan akhir oleh PGB.</p></div>`;
+    return `<div class="ai-out">${this.html(j.teks)}${j.terpotong ? '<p class="note">Jawapan dipendekkan kerana had panjang — minta bahagian tertentu untuk butiran lanjut.</p>' : ''}<p class="ai-meta">${ic('sparkles')} Dijana oleh AI (${esc(j.model)}) berdasarkan data sistem. Sila semak sebelum digunakan — keputusan akhir oleh PGB.</p></div>`;
   },
 
   /** Isi elemen sasaran dengan jawapan AI (dengan status memuatkan & ralat). */

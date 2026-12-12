@@ -623,7 +623,12 @@ const STRATEGI = {
       const lemah = d.indikator.filter(i => i.skor < a.baik).map(i => `${i.nama} (${i.pencapaian}/${i.sasaran} ${i.unit})`);
       return `${d.nama} — skor ${d.skor}: tumpukan kepada ${lemah.join('; ') || 'indikator domain ini'}.`;
     });
-    logAgen(this.nama, 'cadangan_kpi', { sebab: 'Analisis jurang KPI', data: `${k.domains.length} domain, ambang baik ${a.baik}`, keputusan: `${out.length} domain di bawah ambang.` });
+    // Log hanya apabila hasil berubah (paparan halaman KPI tidak mencipta log berulang).
+    const kunci = `${hariIni()}|${out.join('|')}`;
+    if (this._kunciKPI !== kunci) {
+      this._kunciKPI = kunci;
+      logAgen(this.nama, 'cadangan_kpi', { sebab: 'Analisis jurang KPI', data: `${k.domains.length} domain, ambang baik ${a.baik}`, keputusan: `${out.length} domain di bawah ambang.` });
+    }
     return out.length ? out : ['Semua domain mencapai ambang "Baik". Kekalkan pemantauan berkala.'];
   },
 

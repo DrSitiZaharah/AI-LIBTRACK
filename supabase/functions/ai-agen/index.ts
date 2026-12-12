@@ -33,8 +33,17 @@ const PENYEDIA = [
   { nama: "Groq", kunci: Deno.env.get("GROQ_API_KEY"), url: "https://api.groq.com/openai/v1/chat/completions",
     model: [Deno.env.get("GROQ_MODEL"), "llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"] },
   { nama: "Gemini", kunci: Deno.env.get("GEMINI_API_KEY"), url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    model: [Deno.env.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-2.0-flash"] },
+    // Model pantas diutamakan (jawapan ~2 saat); model 2.5 tidak lagi tersedia untuk akaun baharu.
+    model: [Deno.env.get("GEMINI_MODEL"), "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"] },
 ].filter((p) => p.kunci).map((p) => ({ ...p, model: p.model.filter(Boolean) as string[] }));
+
+function penaakulan(penyedia: string, model: string) {
+  if (penyedia !== "Gemini") return {};
+  if (/2\.5/.test(model)) return { reasoning_effort: "none" };
+  if (/lite/.test(model)) return { reasoning_effort: "minimal" };
+  if (/latest|^gemini-3/.test(model)) return { reasoning_effort: "low" };
+  return {};
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -64,19 +73,26 @@ Deno.serve(async (req) => {
   ];
 
   let ralat = "";
+  const cuba: string[] = [];
   for (const p of PENYEDIA) {
     for (const model of p.model) {
+      const t0 = Date.now();
       const r = await fetch(p.url, {
         method: "POST",
         headers: { Authorization: `Bearer ${p.kunci}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 1400 }),
+        // Gemini 2.5: matikan "thinking" supaya token tidak habis sebelum jawapan (jawapan terpotong & lambat).
+        body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 3000, ...penaakulan(p.nama, model) }),
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok) {
-        const teks = j?.choices?.[0]?.message?.content ?? "";
-        return json({ teks, model: `${p.nama} ${model}`, agen, token: j?.usage?.total_tokens ?? null });
+        const c = j?.choices?.[0];
+        const teks = c?.message?.content ?? "";
+        cuba.push(`${model}: OK ${Date.now() - t0}ms`);
+        if (!teks.trim()) { ralat = `${p.nama}: jawapan kosong (${model})`; continue; }
+        return json({ teks, model: `${p.nama} ${model}`, agen, token: j?.usage?.total_tokens ?? null, terpotong: c?.finish_reason === "length", cuba });
       }
       ralat = `${p.nama}: ${(Array.isArray(j) ? j[0]?.error?.message : j?.error?.message) ?? `HTTP ${r.status}`}`;
+      cuba.push(`${model}: ${r.status} ${ralat.slice(0, 120)}`);
       // Kunci tidak sah → cuba penyedia seterusnya; model tiada/sibuk/had → cuba model seterusnya
       if (r.status === 401 || r.status === 403) break;
     }

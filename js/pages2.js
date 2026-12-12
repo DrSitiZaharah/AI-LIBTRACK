@@ -24,7 +24,7 @@ Pages['kpi'] = {
         ...d.indikator.map(i => [`<span class="indent">${esc(i.nama)}</span>`, '', `${i.sasaran} ${esc(i.unit)}`, `${i.pencapaian} ${esc(i.unit)} ${i.sumber.startsWith('auto') ? '<small class="muted">(auto)</small>' : ''}`, i.skor, '', !i.sumber.startsWith('auto') && Auth.can('kpi.isi') ? btn(ic('pencil'), `KPIUI.indikator('${i.id}')`, 'icon-btn sm') : '']),
       ])), '', 'table')}
       ${kad('Cadangan Penambahbaikan — STRATEGI AI', `<ul class="bul">${STRATEGI.cadanganKPI().map(c => `<li>${esc(c)}</li>`).join('')}</ul>`, '', 'brain')}
-      ${kad('Sejarah Skor Disahkan', jadual(['Bulan', 'Skor', 'Tahap', 'Disahkan Oleh', 'Tarikh'], sk.map(s => [fmtBulan(s.bulan) + ' ' + demoTag(s), s.skor + '%', KPI.tahap(s.skor), esc(namaPengguna(s.disahkan_oleh)), fmtT(s.tarikh_sah)])))}`;
+      ${kad('Sejarah Skor Disahkan', jadual(['Bulan', 'Skor', 'Tahap', 'Disahkan Oleh', 'Tarikh'], sk.map(s => [fmtBulan(s.bulan) + ' ' + demoTag(s), s.skor + '%', KPI.tahap(s.skor), esc(namaPendek(namaPengguna(s.disahkan_oleh))), fmtPendekN(s.tarikh_sah)])))}`;
   },
   after() {
     if (!window.Chart) return;
@@ -113,10 +113,10 @@ Pages['agen'] = {
 
       <div class="grid g2">
         ${kad('Menunggu Kelulusan PGB', menunggu.length ? jadual(['Intervensi', 'Isu', ''], menunggu.map(i => [i.id + ' ' + demoTag(i), esc(i.isu), btn('Buka', "location.hash='#/bimbingan'", 'sm')])) : '<p class="empty">Tiada tindakan menunggu kelulusan.</p>', '', 'hourglass')}
-        ${kad('Log Peristiwa (Koordinasi Agen)', jadual(['Masa', 'Peristiwa', 'Data'], ev.map(e => [fmtMasa(e.masa), `<code>${esc(e.jenis)}</code>`, `<small>${esc(e.data)}</small>`]), 'Tiada peristiwa.'), '', 'radio')}
+        ${kad('Log Peristiwa (Koordinasi Agen)', jadual(['Masa', 'Peristiwa', 'Data'], ev.map(e => [fmtMasaPendek(e.masa), `<code>${esc(e.jenis)}</code>`, `<small>${esc(e.data)}</small>`]), 'Tiada peristiwa.'), '', 'radio')}
       </div>
       <section class="card"><div class="card-h"><h2>${ic('scroll-text')}Log Tindakan Agen</h2><select onchange="PS.agenLog=this.value;App.route()" aria-label="Tapis agen"><option value="">Semua agen</option>${UI.pilihan(['PANTAU AI', 'URUS AI', 'STRATEGI AI', 'Sistem'], PS.agenLog)}</select></div>
-      ${jadual(['Masa', 'Agen', 'Alat', 'Sebab Tindakan', 'Data Digunakan', 'Keputusan', 'Status Kelulusan', 'Ralat'], tapis.slice(0, 80).map(l => [fmtMasa(l.masa), `<span class="feed-ag ag-${l.agen.split(' ')[0].toLowerCase()}">${esc(l.agen)}</span> ${demoTag(l)}`, `<code>${esc(l.alat)}</code>`, esc(l.sebab), `<small>${esc(l.data_digunakan)}</small>`, esc(l.keputusan), badge(l.status_kelulusan, /Menunggu|Perlu/.test(l.status_kelulusan) ? 'gold' : /Diluluskan/.test(l.status_kelulusan) ? 'ok' : 'neutral'), l.ralat ? badge(l.ralat, 'err') : '—']))}
+      ${jadual(['Masa', 'Agen', 'Alat', 'Sebab Tindakan', 'Data Digunakan', 'Keputusan', 'Status Kelulusan', 'Ralat'], tapis.slice(0, 80).map(l => [fmtMasaPendek(l.masa), `<span class="feed-ag ag-${l.agen.split(' ')[0].toLowerCase()}">${esc(l.agen)}</span> ${demoTag(l)}`, `<code>${esc(l.alat)}</code>`, esc(l.sebab), `<small>${esc(l.data_digunakan)}</small>`, esc(l.keputusan), badge(l.status_kelulusan, /Menunggu|Perlu/.test(l.status_kelulusan) ? 'gold' : /Diluluskan/.test(l.status_kelulusan) ? 'ok' : 'neutral'), l.ralat ? badge(l.ralat, 'err') : '—']))}
       <p class="muted small">Memaparkan ${Math.min(80, tapis.length)} daripada ${tapis.length} rekod.</p></section>`;
   },
 };
@@ -208,10 +208,10 @@ Pages['peringatan'] = {
           <dt>Had harian / penerima</dt><dd>${c.had_harian} mesej</dd></dl>
           <p class="note">${ic('shield')} Kunci API disimpan di pelayan (Supabase Edge Functions). Pelayar tidak pernah memegang kunci WhatsApp atau e-mel. Penjadual pelayar berjalan semasa aplikasi dibuka; mod produksi menggunakan pg_cron.</p>`, '', 'server')}
       </div>
-      ${kad('Sejarah Peringatan', jadual(['Masa', 'Tugasan', 'Peringkat', 'Saluran', 'Penerima', 'Status', ''], P.slice(0, 100).map(p => [fmtMasa(p.masa), p.tugasan_id ? `<a href="#/tugasan?id=${p.tugasan_id}">${p.tugasan_id}</a>` : '—', esc(NAMA_PERINGKAT[p.peringkat] || p.peringkat) + ' ' + demoTag(p), badge(p.saluran, 'info'), esc(p.penerima), badge(p.status),
+      ${kad('Sejarah Peringatan', jadual(['Masa', 'Tugasan', 'Peringkat', 'Saluran', 'Penerima', 'Status', ''], P.slice(0, 100).map(p => [fmtMasaPendek(p.masa), p.tugasan_id ? `<a href="#/tugasan?id=${p.tugasan_id}">${p.tugasan_id}</a>` : '—', esc(NAMA_PERINGKAT[p.peringkat] || p.peringkat) + ' ' + demoTag(p), badge(p.saluran, 'info'), esc(p.penerima), badge(p.status),
         `<div class="row">${btn(ic('eye'), `Peringatan.mesej('${p.id}')`, 'icon-btn sm')}${p.penerima_id === me.id && p.saluran === 'whatsapp' && Auth.can('respons.hantar') ? btn('Balas', `Peringatan.balas('${p.tugasan_id}','${p.id}')`, 'sm') : ''}</div>`])), '', 'history')}
-      ${kad('Respons Dua Hala GPM', jadual(['Masa', 'Tugasan', 'Respons', 'Catatan', 'Anggaran Siap', 'Saluran'], R.map(r => [fmtMasa(r.masa), esc(r.tugasan_id), badge(r.respons, r.respons === 'PERLU BANTUAN' ? 'err' : r.respons === 'SELESAI' ? 'ok' : 'info') + ' ' + demoTag(r), esc(r.catatan || '—'), fmtT(r.anggaran_siap), esc(r.saluran)])), '', 'message-square-reply')}
-      ${kad('Rekod Persetujuan Penerima', jadual(['Pengguna', 'Saluran', 'Persetujuan', 'Tarikh', 'Kaedah'], DB.q('persetujuan_notifikasi').map(p => [esc(namaPengguna(p.pengguna_id)), badge(p.saluran, 'info'), p.setuju ? badge('Setuju', 'ok') : badge('Tarik balik', 'err'), fmtMasa(p.tarikh), esc(p.kaedah)])), '', 'shield-check')}`;
+      ${kad('Respons Dua Hala GPM', jadual(['Masa', 'Tugasan', 'Respons', 'Catatan', 'Anggaran Siap', 'Saluran'], R.map(r => [fmtMasaPendek(r.masa), esc(r.tugasan_id), badge(r.respons, r.respons === 'PERLU BANTUAN' ? 'err' : r.respons === 'SELESAI' ? 'ok' : 'info') + ' ' + demoTag(r), esc(r.catatan || '—'), fmtPendekN(r.anggaran_siap), esc(r.saluran)])), '', 'message-square-reply')}
+      ${kad('Rekod Persetujuan Penerima', jadual(['Pengguna', 'Saluran', 'Persetujuan', 'Tarikh', 'Kaedah'], DB.q('persetujuan_notifikasi').map(p => [esc(namaPendek(namaPengguna(p.pengguna_id))), badge(p.saluran, 'info'), p.setuju ? badge('Setuju', 'ok') : badge('Tarik balik', 'err'), fmtMasaPendek(p.tarikh), esc(p.kaedah)])), '', 'shield-check')}`;
   },
 };
 const Peringatan = {
@@ -281,7 +281,7 @@ Pages['bimbingan'] = {
         ${pgb ? `<div class="row">${i.status === 'Menunggu Kelulusan PGB' ? btn('Luluskan', `Bimbingan.lulus('${i.id}')`, 'sm primary', 'check') + btn('Tolak', `Bimbingan.tolak('${i.id}')`, 'sm ghost', 'x') : ''}
           ${i.status === 'Sedang Dilaksanakan' ? btn('Nilai Keberkesanan (STRATEGI AI)', `Bimbingan.nilai('${i.id}')`, 'sm', 'brain') + btn('Tandakan Selesai', `Bimbingan.selesai('${i.id}')`, 'sm ghost', 'flag') + btn('Jadualkan Sesi', `Bimbingan.sesi(null,'${i.id}')`, 'sm ghost', 'calendar-plus') : ''}</div>` : ''}
       </section>`).join('') || '<p class="empty card">Tiada intervensi.</p>'}</div>
-      ${kad('Sesi Bimbingan dan Permohonan Bantuan', jadual(['Perkara', 'Tugasan', 'Dimohon/Dijadual oleh', 'Tarikh Sesi', 'Status', 'Hasil', ''], S.map(s => [esc(s.perkara) + ' ' + demoTag(s), s.tugasan_id ? `<a href="#/tugasan?id=${s.tugasan_id}">${s.tugasan_id}</a>` : '—', esc(namaPengguna(s.dimohon_oleh)), fmtT(s.tarikh), badge(s.status), esc(s.hasil || '—'),
+      ${kad('Sesi Bimbingan dan Permohonan Bantuan', jadual(['Perkara', 'Tugasan', 'Dimohon/Dijadual oleh', 'Tarikh Sesi', 'Status', 'Hasil', ''], S.map(s => [esc(s.perkara) + ' ' + demoTag(s), s.tugasan_id ? `<a href="#/tugasan?id=${s.tugasan_id}">${s.tugasan_id}</a>` : '—', esc(namaPendek(namaPengguna(s.dimohon_oleh))), fmtPendekN(s.tarikh), badge(s.status), esc(s.hasil || '—'),
         Auth.can('bimbingan.urus') && s.status !== 'Selesai' ? btn(s.status === 'Permohonan Baharu' ? 'Jadualkan' : 'Rekod Hasil', `Bimbingan.sesi('${s.id}')`, 'sm') : ''])), '', 'users')}`;
   },
 };
@@ -388,12 +388,13 @@ const Tetapan = {
   profil() {
     const u = Auth.user;
     return `<div class="grid g2">${kad('Maklumat Profil', `<div class="form" id="f-prof"><label>Nama<input name="nama" maxlength="100" value="${esc(u.nama)}"></label><label>E-mel<input type="email" value="${esc(u.emel)}" disabled></label><label>E-mel penerima notifikasi <small class="muted">(jika berbeza daripada e-mel log masuk)</small><input type="email" name="emel_notifikasi" maxlength="120" value="${esc(u.emel_notifikasi || '')}" placeholder="${esc(u.emel)}"></label><label>Telefon (WhatsApp)<input name="telefon" maxlength="20" value="${esc(u.telefon || '')}" placeholder="+60xxxxxxxxx"></label><label>Peranan<input value="${esc(NAMA_PERANAN[u.peranan])}" disabled></label>${btn('Simpan Profil', 'Tetapan.simpanProfil()', 'primary')}</div>`)}
-      ${kad('Tukar Kata Laluan', `<div class="form" id="f-pw"><label>Kata laluan semasa<input type="password" name="lama" autocomplete="current-password"></label><label>Kata laluan baharu<input type="password" name="baru" autocomplete="new-password"></label><label>Sahkan kata laluan baharu<input type="password" name="sah" autocomplete="new-password"></label>${btn('Tukar Kata Laluan', 'Tetapan.tukarPw()', 'primary')}</div>`)}</div>`;
+      ${kad('Tukar Kata Laluan', Awan.aktif && akaunDemo() ? `<p class="note">${ic('lock')} Kata laluan akaun demonstrasi dikunci supaya semua penilai boleh log masuk dengan kata laluan yang sama.</p>` : `<div class="form" id="f-pw"><label>Kata laluan semasa<input type="password" name="lama" autocomplete="current-password"></label><label>Kata laluan baharu<input type="password" name="baru" autocomplete="new-password"></label><label>Sahkan kata laluan baharu<input type="password" name="sah" autocomplete="new-password"></label>${btn('Tukar Kata Laluan', 'Tetapan.tukarPw()', 'primary')}</div>`)}</div>`;
   },
   simpanProfil() {
     try { const d = UI.data(document.getElementById('f-prof')); wajib(d, [['nama', 'Nama']]); if (d.telefon && !/^\+?\d{9,15}$/.test(d.telefon)) throw new Error('Format telefon tidak sah (contoh: +60123456789).'); if (d.emel_notifikasi && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.emel_notifikasi)) throw new Error('Format e-mel notifikasi tidak sah.'); d.emel_notifikasi = (d.emel_notifikasi || '').trim().toLowerCase(); Object.assign(Auth.user, d); DB.save(); Audit.log('Profil dikemas kini', ''); UI.toast('Profil disimpan.'); App.shell(); } catch (e) { UI.toast(e.message, 'err'); }
   },
   async tukarPw() {
+    if (Awan.aktif && akaunDemo()) return UI.toast('Kata laluan akaun demonstrasi tidak boleh ditukar.', 'warn');
     try {
       const d = UI.data(document.getElementById('f-pw'));
       if (Awan.aktif) {
@@ -474,7 +475,7 @@ Sistem AI-LIBTRACK` });
   },
   pengguna() {
     const U = DB.raw('pengguna');
-    return kad('Akaun Pengguna', jadual(['Nama', 'E-mel', 'Peranan', 'Sekolah', 'Status', 'Log Masuk Terakhir', ''], U.map(u => [esc(u.nama) + ' ' + demoTag(u), esc(u.emel), esc(NAMA_PERANAN[u.peranan]), esc((DB.raw('sekolah').find(s => s.id === u.sekolah_id) || {}).nama || '—'), u.aktif === false ? badge('Dinyahaktif', 'err') : u.kunci_hingga > Date.now() ? badge('Dikunci', 'warn') : badge('Aktif', 'ok'), fmtMasa(u.log_masuk_terakhir), btn(ic('pencil'), `Tetapan.borangPengguna('${u.id}')`, 'icon-btn sm')])), btn('Pengguna Baharu', 'Tetapan.borangPengguna()', 'sm primary', 'user-plus'), 'users');
+    return kad('Akaun Pengguna', jadual(['Nama', 'E-mel', 'Peranan', 'Sekolah', 'Status', 'Log Masuk Terakhir', ''], U.map(u => [esc(u.nama) + ' ' + demoTag(u), esc(u.emel), esc(NAMA_PERANAN[u.peranan]), esc((DB.raw('sekolah').find(s => s.id === u.sekolah_id) || {}).nama || '—'), u.aktif === false ? badge('Dinyahaktif', 'err') : u.kunci_hingga > Date.now() ? badge('Dikunci', 'warn') : badge('Aktif', 'ok'), fmtMasaPendek(u.log_masuk_terakhir), btn(ic('pencil'), `Tetapan.borangPengguna('${u.id}')`, 'icon-btn sm')])), btn('Pengguna Baharu', 'Tetapan.borangPengguna()', 'sm primary', 'user-plus'), 'users');
   },
   borangPengguna(id) {
     const u = id ? DB.raw('pengguna').find(x => x.id === id) : { peranan: 'GPM', sekolah_id: Auth.sekolahId(), aktif: true };
@@ -545,7 +546,7 @@ Sistem AI-LIBTRACK` });
   async setSemula() { if (Awan.aktif) return UI.toast('Set semula Data Demonstrasi dalam mod awan dibuat oleh pentadbir melalui Supabase SQL Editor (fail supabase/awan.sql).', 'warn'); if (await UI.sahkan('Padam semua data tempatan dan jana semula Data Demonstrasi?', 'Set Semula')) { DB.reset(); await Auth.migrate(); Simulasi.s = null; Auth.user = null; sessionStorage.clear(); location.hash = ''; App.loginPage('Data Demonstrasi telah dijana semula.'); } },
   audit() {
     const L = DB.q('log_audit').sort((a, b) => b.masa.localeCompare(a.masa)).slice(0, 300);
-    return kad('Log Audit Sistem', jadual(['Masa', 'Pengguna', 'Peranan', 'Tindakan', 'Butiran'], L.map(l => [fmtMasa(l.masa), esc(l.nama), esc(l.peranan), esc(l.tindakan), esc(l.butiran)])), `<span class="muted small">${L.length} rekod terkini</span>`, 'scroll-text');
+    return kad('Log Audit Sistem', jadual(['Masa', 'Pengguna', 'Peranan', 'Tindakan', 'Butiran'], L.map(l => [fmtMasaPendek(l.masa), esc(l.nama), esc(l.peranan), esc(l.tindakan), esc(l.butiran)])), `<span class="muted small">${L.length} rekod terkini</span>`, 'scroll-text');
   },
 };
 function atobSafe(k) { try { const p = String(k).split('.')[1]; return p ? atob(p.replace(/-/g, '+').replace(/_/g, '/')) : ''; } catch (e) { return ''; } }
