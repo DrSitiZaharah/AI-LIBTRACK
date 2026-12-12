@@ -59,7 +59,7 @@ console.log(`supabase/set-semula-demo.sql dijana: ${biasa.length} rekod data, ${
    Hanya MENAMBAH Data Demonstrasi bagi modul baharu (tiada rekod sedia ada dipadam atau ditimpa). */
 if (process.argv.includes('--tambah')) {
   const BARU = vm.runInContext('JADUAL_BAHARU', ctx);
-  const v = BARU.flatMap(t => d[t].map(r => `(${q(t)},${q(r.id)},${q(r.sekolah_id)},${q(JSON.stringify(r))}::jsonb)`));
+  const v = [...BARU.map(t => [t, d[t]]), ['program_nilam', d.program_nilam.filter(r => r.id.startsWith('NL-H'))]].flatMap(([t, rows]) => rows.map(r => `(${q(t)},${q(r.id)},${q(r.sekolah_id)},${q(JSON.stringify(r))}::jsonb)`));
   const bid = d.aktiviti_pss.map(a => `when ${q(a.id)} then ${q(a.bidang)}`).join(' ');
   fs.writeFileSync(path.join(root, 'supabase', 'tambah-modul-baharu.sql'), `-- AI-LIBTRACK — Tambah Data Demonstrasi modul 4 bahagian (dijana ${new Date().toISOString()})
 begin;
@@ -70,7 +70,7 @@ on conflict (jadual, id) do nothing;
 update public.rekod set data = data || jsonb_build_object('bidang', case id ${bid} end), dikemaskini = now()
  where jadual = 'aktiviti_pss' and not (data ? 'bidang') and id in (${d.aktiviti_pss.map(a => q(a.id)).join(',')});
 commit;
-select jadual, count(*) from public.rekod where jadual in (${BARU.map(q).join(',')}) group by jadual order by jadual;
+select jadual, count(*) from public.rekod where jadual in (${[...BARU, 'program_nilam'].map(q).join(',')}) group by jadual order by jadual;
 `);
   console.log(`supabase/tambah-modul-baharu.sql dijana: ${v.length} rekod modul baharu.`);
 }

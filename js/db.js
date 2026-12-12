@@ -36,6 +36,11 @@ const DB = {
       JADUAL_BAHARU.forEach(t => { if (!this.d[t].length) this.d[t] = s[t]; });
       this.d.versi = 2; this.save();
     }
+    if (this.d.versi < 3) { // naik taraf: sejarah NILAM 6 bulan
+      const ada = new Set(this.d.program_nilam.map(n => n.id));
+      this.d.program_nilam.push(...Seed.build().program_nilam.filter(n => n.id.startsWith('NL-H') && !ada.has(n.id)));
+      this.d.versi = 3; this.save();
+    }
   },
   save() {
     if (Awan.aktif) {

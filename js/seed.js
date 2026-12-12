@@ -13,7 +13,7 @@ const Seed = {
     const id = p => `${p}-D${String(++seq).padStart(3, '0')}`;
     const base = (s = S1) => ({ sekolah_id: s, demo: true, dicipta: now });
 
-    const db = { versi: 2, global: { sesi_minit: 30, maks_cubaan: 5 } };
+    const db = { versi: 3, global: { sesi_minit: 30, maks_cubaan: 5 } };
     TABLES.forEach(t => db[t] = []);
 
     db.sekolah = [
@@ -293,6 +293,9 @@ const Seed = {
       ['Bicara Buku (Book Talk)', 'Tingkatan 2 dan 4', D(-40), 3, 60, 'Tinggi'],
       ['Peta Minda Bacaan', '3 Amanah', D(5), 0, 0, null],
     ].map(([teknik, sasaran, tarikh, bil_sesi, bil_murid, keberkesanan]) => ({ id: id('TB'), ...base(), teknik, sasaran, tarikh, bil_sesi, bil_murid, keberkesanan, catatan: '' }));
+
+    // Sejarah NILAM 4 bulan lebih awal (id tetap supaya boleh ditambah ke awan tanpa pertindihan)
+    [[-5, .62], [-4, .7], [-3, .81], [-2, .9]].forEach(([m, f]) => kelas.forEach(([k, bil], i) => db.program_nilam.push({ id: `NL-H${-m}${i}`, ...base(), kelas: k, bil_murid: bil, bulan: M(m), jumlah_bacaan: Math.round(bacaan[i][0] * f + (i % 3) * 4), sasaran_per_murid: 4 })));
 
     db.kelas_maklumat = [
       [D(-30), '1 Amanah', 'Mengenali PSS dan perkhidmatannya', 34, 'Selesai'],

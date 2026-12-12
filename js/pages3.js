@@ -12,6 +12,7 @@ const KELAS_DDC = [['000', 'Karya Am'], ['100', 'Falsafah dan Psikologi'], ['200
 const TAHAP_NILAM = ['Gangsa', 'Perak', 'Emas', 'Nilam'];
 const TEKNIK_BACAAN = ['Bacaan Senyap Berjadual (SSR)', 'Bacaan Berpasangan', 'Bacaan Berpandu', 'Bacaan Lantang (Read Aloud)', 'Bicara Buku (Book Talk)', 'Peta Minda Bacaan', 'Bacaan Intensif', 'Lain-lain'];
 const TOPIK_MAKLUMAT = ['Mengenali PSS dan perkhidmatannya', 'Sistem Pengelasan Dewey (DDC)', 'Mencari bahan melalui katalog dalam talian (OPAC)', 'Menilai kesahihan sumber maklumat digital', 'Etika maklumat: plagiarisme dan hak cipta', 'Menulis rujukan dan petikan (sitasi)', 'Kemahiran mencari maklumat di Internet'];
+const TOPIK_PENDEK = ['Mengenali PSS', 'Sistem DDC', 'Katalog (OPAC)', 'Menilai sumber digital', 'Etika maklumat', 'Rujukan & sitasi', 'Carian Internet'];
 const JENIS_KUASA = ['Surat Lantikan', 'Surat Perwakilan Kuasa', 'Pekeliling / Surat Siaran', 'Minit Mesyuarat', 'Garis Panduan', 'Lain-lain'];
 
 const PS3 = { inventori: 'stok', statBahan: 'ddc', proses: 'Buku', perolehan: '', nilam: 'rekod', galakan: 'kempen' };
@@ -19,6 +20,8 @@ function tab3(k, v) { PS3[k] = v; App.route(); }
 function tabs3(k, senarai) { return tabs(senarai, PS3[k], `tab3.bind(null,'${k}')`); }
 function sunting(fn) { return btn(ic('pencil'), fn, 'icon-btn sm'); }
 function rm(n) { return 'RM ' + (+n || 0).toLocaleString('ms-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function rmN(n) { return `<span class="nowrap">${rm(n)}</span>`; }
+function rmB(n) { return `<span class="nowrap">RM ${Math.round(+n || 0).toLocaleString('ms-MY')}</span>`; }
 function jumlah(arr, k) { return arr.reduce((s, x) => s + (+x[k] || 0), 0); }
 function nf(n) { return (+n || 0).toLocaleString('ms-MY'); }
 function jenisBahan(c) {
@@ -98,10 +101,11 @@ function panelBahagian() {
   const R = DB.q('rubrik_pss'), rub = R.length ? pct(jumlah(R, 'skor'), R.length * 5) : 0;
   const N = DB.q('program_nilam'), bl = [...new Set(N.map(n => n.bulan))].sort().pop(), Nb = N.filter(n => n.bulan === bl);
   const avg = jumlah(Nb, 'bil_murid') ? (jumlah(Nb, 'jumlah_bacaan') / jumlah(Nb, 'bil_murid')).toFixed(2) : '0';
+  const tunggu = DB.q('pelupusan', x => x.status === 'Menunggu Kelulusan PGB').length;
   const lit = DB.q('aktiviti_pss', a => bidangAktiviti(a) === 'Literasi Maklumat').length, kls = DB.q('kelas_maklumat', k => k.status === 'Selesai').length;
   const m = [
     `${Tugas.tertangguh().length} tugasan tertangguh • Rubrik PSS ${rub}%`,
-    `${nf(jumlah(K, 'jumlah'))} bahan • nisbah buku ${murid ? (buku / murid).toFixed(1) : '—'} : 1 murid`,
+    `${nf(jumlah(K, 'jumlah'))} bahan • nisbah buku ${murid ? (buku / murid).toFixed(1) : '—'} : 1 murid${tunggu ? ` • <b>${tunggu} menunggu kelulusan</b>` : ''}`,
     `Purata NILAM ${avg} buah/murid${bl ? ` (${fmtBulan(bl)})` : ''}`,
     `${lit} aktiviti literasi • ${kls} kelas kemahiran selesai`,
   ];
@@ -117,7 +121,7 @@ Pages['deskripsi-tugas'] = {
       btn('Eksport PDF', 'Bahan.pdfDeskripsi()', 'ghost', 'file-down') + (b ? btn('Tambah Tugas', "urus('deskripsi_tugas')", 'primary', 'plus') : '')) + `
       <section class="card"><dl class="dl"><dt>Guru Perpustakaan dan Media</dt><dd>${esc(Tugas.gpm().map(u => u.nama).join(', ') || '—')}</dd><dt>Jumlah tugas</dt><dd>${D.length} tugas dalam ${BIDANG.length} bidang</dd></dl>
       <p class="note">${ic('info')} Kandungan ialah contoh yang boleh disunting oleh Pengetua supaya selaras dengan deskripsi tugas rasmi sekolah.</p></section>
-      ${BIDANG.map((bd, i) => kad(`${i + 1}. ${bd}`, jadual(['Tugas', 'Butiran', 'Kekerapan', ''], D.filter(x => x.bidang === bd).map(x => [`<b>${esc(x.tugas)}</b> ${demoTag(x)}`, esc(x.butiran || '—'), badge(x.kekerapan || '—', 'info'), b ? sunting(`urus('deskripsi_tugas','${x.id}')`) : '']), 'Tiada tugas dalam bidang ini.'),
+      ${BIDANG.map((bd, i) => kad(`${i + 1}. ${bd}`, '<div class="tbl-dt">' + jadual(['Tugas', 'Butiran', 'Kekerapan', ''], D.filter(x => x.bidang === bd).map(x => [`<b>${esc(x.tugas)}</b> ${demoTag(x)}`, esc(x.butiran || '—'), badge(x.kekerapan || '—', 'info'), b ? sunting(`urus('deskripsi_tugas','${x.id}')`) : '']), 'Tiada tugas dalam bidang ini.') + '</div>',
         b ? btn(ic('plus'), `urus('deskripsi_tugas','',{bidang:'${bd}'})`, 'icon-btn sm') : '', IKON_BIDANG[i])).join('')}`;
   },
 };
@@ -149,7 +153,7 @@ Pages['rubrik'] = {
       <div class="stats">${stat('Skor Keseluruhan', k + '%', 'award', 'teal', tahap)}${stat('Jumlah Kriteria', R.length, 'list', 'navy', `${dom.length} domain`)}${stat('Skor Baik (4–5)', R.filter(x => x.skor >= 4).length, 'thumbs-up', 'ok')}${stat('Perlu Penambahbaikan (0–2)', lemah.length, 'trending-down', lemah.length ? 'warn' : 'ok')}</div>
       <div class="grid g2">${kad('Skor Mengikut Domain', '<div class="chart"><canvas id="c-rubrik"></canvas></div>', '', 'bar-chart-3')}
         ${kad('Fokus Penambahbaikan', `<p>Tahap semasa: ${badge(tahap, tt)}</p><ul class="bul">${lemah.length ? lemah.map(x => `<li><b>${esc(x.kriteria)}</b> (${esc(x.domain)}) — skor ${x.skor}/5</li>`).join('') : '<li>Tiada kriteria berskor rendah.</li>'}</ul><p class="note">${ic('info')} Rubrik contoh yang boleh disunting mengikut instrumen penarafan rasmi. Ambang tahap mengikut Tetapan KPI.</p>`, '', 'target')}</div>
-      ${dom.map(d => { const r = R.filter(x => x.domain === d); return kad(`${d} — ${r.length ? pct(jumlah(r, 'skor'), r.length * 5) : 0}%`, jadual(['Kriteria', 'Skor', 'Eviden', 'Catatan', ''], r.map(x => [`${esc(x.kriteria)} ${demoTag(x)}`, badge(`${x.skor ?? 0}/5`, x.skor >= 4 ? 'ok' : x.skor >= 3 ? 'info' : 'warn'), esc(x.eviden || '—'), esc(x.catatan || '—'), b ? sunting(`urus('rubrik_pss','${x.id}')`) : '']))); }).join('')}`;
+      ${dom.map(d => { const r = R.filter(x => x.domain === d); return kad(`${d} — ${r.length ? pct(jumlah(r, 'skor'), r.length * 5) : 0}%`, '<div class="tbl-rb">' + jadual(['Kriteria', 'Skor', 'Eviden', 'Catatan', ''], r.map(x => [`${esc(x.kriteria)} ${demoTag(x)}`, badge(`${x.skor ?? 0}/5`, x.skor >= 4 ? 'ok' : x.skor >= 3 ? 'info' : 'warn'), esc(x.eviden || '—'), esc(x.catatan || '—'), b ? sunting(`urus('rubrik_pss','${x.id}')`) : ''])) + '</div>'); }).join('')}`;
   },
   after() {
     const R = DB.q('rubrik_pss'), dom = [...new Set(R.map(x => x.domain))];
@@ -193,8 +197,8 @@ Pages['inventori'] = {
     } else {
       const J = t === 'pelupusan' ? 'Pelupusan' : 'Hapus Kira', L = DB.q('pelupusan', x => x.jenis === J).sort((a, c) => (c.tarikh || '').localeCompare(a.tarikh || ''));
       const form = t === 'pelupusan' ? 'pelupusan' : 'hapus_kira';
-      isi = `<div class="stats">${stat('Jumlah Permohonan', L.length, 'file-stack', 'navy')}${stat('Item Terlibat', nf(jumlah(L, 'bil_item')), 'package-minus', 'info')}${stat('Menunggu Kelulusan PGB', L.filter(x => x.status === 'Menunggu Kelulusan PGB').length, 'hourglass', 'gold')}${stat('Nilai Anggaran', rm(jumlah(L, 'nilai_rm')), 'wallet', 'teal')}</div>
-        ${kad(`Rekod ${J}`, jadual(['No. Rujukan', 'Tarikh', 'Kategori', 'Bil. Item', 'Sebab', ...(J === 'Pelupusan' ? ['Kaedah'] : []), 'Nilai', 'Status', ''], L.map(x => [`${esc(x.no_rujukan || x.id)} ${demoTag(x)}`, fmtPendekN(x.tarikh), esc(x.kategori), nf(x.bil_item), esc(x.sebab || '—'), ...(J === 'Pelupusan' ? [esc(x.kaedah || '—')] : []), rm(x.nilai_rm), badge(x.status),
+      isi = `<div class="stats">${stat('Jumlah Permohonan', L.length, 'file-stack', 'navy')}${stat('Item Terlibat', nf(jumlah(L, 'bil_item')), 'package-minus', 'info')}${stat('Menunggu Kelulusan PGB', L.filter(x => x.status === 'Menunggu Kelulusan PGB').length, 'hourglass', 'gold')}${stat('Nilai Anggaran', rmB(jumlah(L, 'nilai_rm')), 'wallet', 'teal')}</div>
+        ${kad(`Rekod ${J}`, jadual(['No. Rujukan', 'Tarikh', 'Kategori', 'Bil. Item', 'Sebab', ...(J === 'Pelupusan' ? ['Kaedah'] : []), 'Nilai', 'Status', ''], L.map(x => [`${esc(x.no_rujukan || x.id)} ${demoTag(x)}`, fmtPendekN(x.tarikh), esc(x.kategori), nf(x.bil_item), esc(x.sebab || '—'), ...(J === 'Pelupusan' ? [esc(x.kaedah || '—')] : []), rmN(x.nilai_rm), badge(x.status),
           `<div class="row">${lulus && x.status === 'Menunggu Kelulusan PGB' ? btn('Lulus', `Bahan.lulus('${x.id}',true)`, 'sm primary', 'check') + btn('Tolak', `Bahan.lulus('${x.id}',false)`, 'sm ghost', 'x') : ''}${b && x.status === 'Diluluskan' ? btn('Tanda Selesai', `Bahan.selesai('${x.id}')`, 'sm', 'check-check') : ''}${b ? sunting(`urus('${form}','${x.id}')`) : ''}</div>`]), `Tiada rekod ${J.toLowerCase()}.`),
           b ? btn(`Permohonan ${J}`, `urus('${form}','',{jenis:'${J}',status:'Menunggu Kelulusan PGB',tarikh:'${hariIni()}'})`, 'sm primary', 'plus') : '', t === 'pelupusan' ? 'package-minus' : 'eraser')}
         <p class="note">${ic('info')} Permohonan dihantar kepada Pengetua untuk kelulusan. Selepas diluluskan, kemas kini jumlah koleksi di tab Stok & Inventori.</p>`;
@@ -210,10 +214,10 @@ Pages['statistik-bahan'] = {
     if (t === 'ddc') {
       const D = DB.q('koleksi_ddc').sort((x, y) => x.kelas.localeCompare(y.kelas)), j = jumlah(D, 'bil');
       const buku = jumlah(DB.q('koleksi').filter(c => jenisBahan(c) === 'Buku'), 'jumlah');
-      const srt = [...D].sort((x, y) => y.bil - x.bil), kecil = D.filter(x => j && x.bil / j < 0.05);
-      isi = `<div class="stats">${stat('Jumlah Dikelaskan (DDC)', nf(j), 'layers', 'navy', `Koleksi buku: ${nf(buku)}`)}${stat('Kelas Terbesar', srt[0] ? srt[0].kelas : '—', 'arrow-up-wide-narrow', 'teal', srt[0] ? `${esc(srt[0].nama)} (${pct(srt[0].bil, j)}%)` : '')}${stat('Kelas Terkecil', srt.length ? srt[srt.length - 1].kelas : '—', 'arrow-down-narrow-wide', 'warn', srt.length ? `${esc(srt[srt.length - 1].nama)} (${pct(srt[srt.length - 1].bil, j)}%)` : '')}${stat('Kelas Bawah 5%', kecil.length, 'alert-triangle', kecil.length ? 'warn' : 'ok')}</div>
+      const srt = [...D].sort((x, y) => y.bil - x.bil), kecil = D.filter(x => j && x.bil / j < 0.03);
+      isi = `<div class="stats">${stat('Jumlah Dikelaskan (DDC)', nf(j), 'layers', 'navy', `Koleksi buku: ${nf(buku)}`)}${stat('Kelas Terbesar', srt[0] ? srt[0].kelas : '—', 'arrow-up-wide-narrow', 'teal', srt[0] ? `${esc(srt[0].nama)} (${pct(srt[0].bil, j)}%)` : '')}${stat('Kelas Terkecil', srt.length ? srt[srt.length - 1].kelas : '—', 'arrow-down-narrow-wide', 'warn', srt.length ? `${esc(srt[srt.length - 1].nama)} (${pct(srt[srt.length - 1].bil, j)}%)` : '')}${stat('Kelas Bawah 3%', kecil.length, 'alert-triangle', kecil.length ? 'warn' : 'ok')}</div>
         <div class="grid g2 kiri-lebar">${kad('Graf Koleksi Mengikut DDC', '<div class="chart"><canvas id="c-ddc"></canvas></div>', '', 'bar-chart-3')}
-          ${kad('Analisis URUS AI', `<ul class="bul">${kecil.map(x => `<li>Kelas <b>${x.kelas} ${esc(x.nama)}</b> hanya ${pct(x.bil, j)}% daripada koleksi. <i>Cadangan: utamakan dalam perolehan akan datang.</i></li>`).join('') || '<li>Taburan koleksi seimbang (tiada kelas bawah 5%).</li>'}
+          ${kad('Analisis URUS AI', `<ul class="bul">${kecil.map(x => `<li>Kelas <b>${x.kelas} ${esc(x.nama)}</b> hanya ${pct(x.bil, j)}% daripada koleksi. <i>Cadangan: utamakan dalam perolehan akan datang.</i></li>`).join('') || '<li>Taburan koleksi seimbang (tiada kelas bawah 3%).</li>'}
             ${j !== buku ? `<li>Jumlah DDC (${nf(j)}) ${j > buku ? 'melebihi' : 'kurang daripada'} jumlah koleksi buku (${nf(buku)}) sebanyak ${nf(Math.abs(j - buku))} — semak rekod.</li>` : '<li>Jumlah DDC sepadan dengan jumlah koleksi buku.</li>'}</ul><p class="note">${ic('info')} Fakta dikira daripada rekod; cadangan perlu dinilai oleh GPM.</p>`, '', 'sparkles')}</div>
         ${kad('Statistik Mengikut Kelas DDC', jadual(['Kelas', 'Bidang', 'Bilangan', 'Peratus', ''], D.map(x => [`<b>${esc(x.kelas)}</b> ${demoTag(x)}`, esc(x.nama), nf(x.bil), `${pct(x.bil, j)}%`, b ? sunting(`urus('koleksi_ddc','${x.id}')`) : ''])), b ? btn('Tambah Kelas', "urus('koleksi_ddc')", 'sm primary', 'plus') : '', 'layers')}`;
     } else {
@@ -254,14 +258,14 @@ Pages['perolehan'] = {
     const J = PS3.perolehan, b = Auth.can('koleksi.urus');
     const P = DB.q('perolehan', x => !J || (J === 'Buku' ? jenisBahan(x) === 'Buku' : jenisBahan(x) !== 'Buku')).sort((a, c) => (c.tarikh || '').localeCompare(a.tarikh || ''));
     const belanja = P.filter(x => x.status !== 'Dirancang'), pr = Config.get().peruntukan || {};
-    const s = k => { const r = belanja.filter(x => x.sumber === k), j = jumlah(r, 'jumlah_rm'); return stat(k, rm(j), 'wallet', k === 'SUWA' ? 'teal' : k === 'PCG' ? 'navy' : 'gold', `${nf(jumlah(r, 'bil_item'))} item${pr[k] ? ` • ${pct(j, pr[k])}% daripada ${rm(pr[k])}` : ''}`); };
+    const s = k => { const r = belanja.filter(x => x.sumber === k), j = jumlah(r, 'jumlah_rm'); return stat(k, rmB(j), 'wallet', k === 'SUWA' ? 'teal' : k === 'PCG' ? 'navy' : 'gold', `${nf(jumlah(r, 'bil_item'))} item${pr[k] ? ` • ${pct(j, pr[k])}% daripada ${rm(pr[k])}` : ''}`); };
     return kepala('Perolehan Bahan', 'Perolehan buku dan bahan bukan buku melalui SUWA, PCG dan Yuran Khas',
       (Auth.can('kpi.konfig') ? btn('Tetapkan Peruntukan', 'Bahan.peruntukan()', 'ghost', 'settings-2') : '') + (b ? btn('Rekod Perolehan', `urus('perolehan','',{jenis:'${J || 'Buku'}',status:'Dipesan',tarikh:'${hariIni()}'})`, 'primary', 'plus') : '')) +
       tabs3('perolehan', [['', 'Semua'], ['Buku', 'Buku'], ['Bukan Buku', 'Bukan Buku & Audio Visual']]) + `
-      <div class="stats">${stat('Jumlah Perbelanjaan', rm(jumlah(belanja, 'jumlah_rm')), 'receipt', 'info', `${nf(jumlah(belanja, 'bil_item'))} item • ${P.filter(x => x.status === 'Dirancang').length} dirancang`)}${s('SUWA')}${s('PCG')}${s('Yuran Khas')}</div>
+      <div class="stats">${stat('Jumlah Perbelanjaan', rmB(jumlah(belanja, 'jumlah_rm')), 'receipt', 'info', `${nf(jumlah(belanja, 'bil_item'))} item • ${P.filter(x => x.status === 'Dirancang').length} dirancang`)}${s('SUWA')}${s('PCG')}${s('Yuran Khas')}</div>
       <div class="grid g2 kiri-lebar">${kad('Perbelanjaan Mengikut Sumber', '<div class="chart"><canvas id="c-perolehan"></canvas></div>', '', 'bar-chart-3')}
-        ${kad('Panduan', `<ul class="bul"><li><b>SUWA</b> — Sumbangan Wang Awam (peruntukan kerajaan).</li><li><b>PCG</b> — Peruntukan Per Kapita Geran.</li><li><b>Yuran Khas</b> — kutipan yuran khas sekolah.</li><li>Rekod berstatus <b>Diterima</b> boleh dihantar terus ke Proses Teknik.</li></ul>`, '', 'info')}</div>
-      ${kad('Rekod Perolehan', jadual(['Tarikh', 'Perihal', 'Sumber', 'Jenis', 'Bil. Item', 'Jumlah', 'Status', ''], P.map(x => [fmtPendekN(x.tarikh), `<b>${esc(x.perihal)}</b> ${demoTag(x)}<div class="sub-baris"><small class="muted">${esc(x.pembekal || '—')}</small></div>`, badge(x.sumber, 'info'), esc(jenisBahan(x)), nf(x.bil_item), `<span class="nowrap">${rm(x.jumlah_rm)}</span>`, badge(x.status, x.status === 'Diterima' ? 'ok' : x.status === 'Dipesan' ? 'gold' : 'neutral'),
+        ${kad('Panduan', `<ul class="bul"><li>Rekod setiap perolehan mengikut sumber peruntukan: <b>SUWA</b>, <b>PCG</b> atau <b>Yuran Khas</b>.</li><li>Status <b>Dirancang</b> tidak dikira dalam perbelanjaan.</li><li>Rekod berstatus <b>Diterima</b> boleh dihantar terus ke Proses Teknik.</li>${Auth.can('kpi.konfig') ? '<li>Tetapkan peruntukan supaya peratus penggunaan dipaparkan.</li>' : ''}</ul>`, '', 'info')}</div>
+      ${kad('Rekod Perolehan', jadual(['Tarikh', 'Perihal', 'Sumber', 'Jenis', 'Bil. Item', 'Jumlah', 'Status', ''], P.map(x => [fmtPendekN(x.tarikh), `<b>${esc(x.perihal)}</b> ${demoTag(x)}<div class="sub-baris"><small class="muted">${esc(x.pembekal || '—')}</small></div>`, badge(x.sumber, 'info'), esc(jenisBahan(x)), nf(x.bil_item), rmN(x.jumlah_rm), badge(x.status, x.status === 'Diterima' ? 'ok' : x.status === 'Dipesan' ? 'gold' : 'neutral'),
         `<div class="row">${b && x.status === 'Diterima' && !x.proses_id ? btn('Ke Proses Teknik', `Bahan.keProses('${x.id}')`, 'sm', 'stamp') : ''}${x.proses_id ? badge('Dalam proses teknik', 'info') : ''}${b ? sunting(`urus('perolehan','${x.id}')`) : ''}</div>`]), 'Tiada rekod perolehan.'), '', 'shopping-cart')}`;
   },
   after() {
@@ -316,7 +320,7 @@ Pages['nilam'] = {
     } else if (PS3.nilam === 'statistik') {
       const bl = [...new Set(semua.map(n => n.bulan))].sort();
       const tot = bl.map(m => jumlah(semua.filter(n => n.bulan === m), 'jumlah_bacaan')), av = bl.map(m => { const r = semua.filter(n => n.bulan === m); return +(jumlah(r, 'jumlah_bacaan') / (jumlah(r, 'bil_murid') || 1)).toFixed(2); });
-      App.chart('c-nilam-trend', { type: 'bar', data: { labels: bl.map(fmtBulan), datasets: [{ label: 'Jumlah bacaan', data: tot, backgroundColor: css('--teal') }, { type: 'line', label: 'Purata / murid (paksi kanan)', data: av, borderColor: css('--gold'), backgroundColor: css('--gold'), yAxisID: 'y1', tension: .3 }] }, options: { scales: { y: { beginAtZero: true }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } } } });
+      App.chart('c-nilam-trend', { type: 'bar', data: { labels: bl.map(m => fmtBulan(m).slice(0, 3) + ' ' + m.slice(2, 4)), datasets: [{ label: 'Jumlah bacaan', data: tot, backgroundColor: css('--teal') }, { type: 'line', label: 'Purata / murid (paksi kanan)', data: av, borderColor: css('--gold'), backgroundColor: css('--gold'), yAxisID: 'y1', tension: .3 }] }, options: { scales: { y: { beginAtZero: true }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } } } });
       const kl = [...new Set(semua.map(n => n.kelas))].sort();
       App.chart('c-nilam-kelas', { type: 'bar', data: { labels: kl, datasets: [{ label: 'Jumlah bacaan', data: kl.map(k => jumlah(semua.filter(n => n.kelas === k), 'jumlah_bacaan')), backgroundColor: css('--navy-2') }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
     }
@@ -327,7 +331,7 @@ function senaraiAktiviti(bidang) {
   const a = DB.q('aktiviti_pss', x => bidangAktiviti(x) === bidang).sort((x, y) => (y.tarikh || '').localeCompare(x.tarikh || ''));
   const b2 = Auth.can('aktiviti.urus'), sel = a.filter(x => x.status === 'Selesai');
   return `<div class="stats">${stat('Jumlah Aktiviti', a.length, 'calendar-range', 'navy')}${stat('Selesai', sel.length, 'check-circle-2', 'ok')}${stat('Jumlah Peserta', nf(jumlah(sel, 'bil_peserta')), 'users', 'teal')}${stat('Laporan Belum Lengkap', sel.filter(x => !x.laporan_lengkap).length, 'file-warning', 'warn')}</div>
-    ${kad(bidang === 'Literasi Maklumat' ? 'Aktiviti Literasi Maklumat' : 'Kempen dan Aktiviti Galakan Membaca', jadual(['Aktiviti', 'Tarikh', 'Tempat', 'Peserta', 'Status', 'Laporan', ''], a.map(x => [`<b>${esc(x.nama)}</b> ${demoTag(x)}`, fmtPendekN(x.tarikh), esc(x.tempat || '—'), x.bil_peserta ?? '—', badge(x.status), x.laporan_lengkap ? badge('Lengkap', 'ok') : badge('Belum lengkap', 'warn'),
+    ${kad(bidang === 'Literasi Maklumat' ? 'Aktiviti Literasi Maklumat' : 'Kempen dan Aktiviti Galakan Membaca', jadual(['Aktiviti', 'Tarikh', 'Tempat', 'Peserta', 'Status', 'Laporan', ''], a.map(x => [`<b>${esc(x.nama)}</b> ${demoTag(x)}`, fmtPendekN(x.tarikh), esc(x.tempat || '—'), x.bil_peserta ?? '—', badge(x.status), x.status !== 'Selesai' ? '—' : x.laporan_lengkap ? badge('Lengkap', 'ok') : badge('Belum lengkap', 'warn'),
       `<div class="row">${btn('Jana Laporan', `PSS.janaLaporan('${x.id}')`, 'sm', 'file-text')}${b2 ? sunting(`PSS.aktiviti('${x.id}')`) : ''}</div>`]), 'Tiada aktiviti.'),
       btn('URUS AI: Semak Kelengkapan', 'Agen.urusSemak()', 'sm ghost', 'sparkles') + (b2 ? btn('Aktiviti Baharu', `PSS.aktiviti('','${bidang}')`, 'sm primary', 'plus') : ''), 'calendar-range')}`;
 }
@@ -365,7 +369,7 @@ Pages['kelas-maklumat'] = {
   },
   after() {
     const sel = DB.q('kelas_maklumat', x => x.status === 'Selesai');
-    App.chart('c-topik', { type: 'bar', data: { labels: TOPIK_MAKLUMAT.map(t => t.split(/[:(]/)[0].trim()), datasets: [{ label: 'Murid dilatih', data: TOPIK_MAKLUMAT.map(t => jumlah(sel.filter(x => x.topik === t), 'bil_murid')), backgroundColor: css('--teal') }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } } });
+    App.chart('c-topik', { type: 'bar', data: { labels: TOPIK_PENDEK, datasets: [{ label: 'Murid dilatih', data: TOPIK_MAKLUMAT.map(t => jumlah(sel.filter(x => x.topik === t), 'bil_murid')), backgroundColor: css('--teal') }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } } });
   },
 };
 
