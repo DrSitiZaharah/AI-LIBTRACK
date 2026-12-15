@@ -196,20 +196,20 @@ Pages['peringatan'] = {
     const R = DB.q('respons_whatsapp').sort((a, b) => b.masa.localeCompare(a.masa));
     const me = Auth.user;
     return kepala('Peringatan Pintar', 'PANTAU AI memeriksa tugasan setiap hari dan menghantar peringatan mengikut jadual',
-      btn('SIMULASI PERINGATAN WHATSAPP', 'Peringatan.simulasi()', 'gold', 'message-circle') + (Auth.can('agen.jalan') ? btn('Jalankan PANTAU AI Sekarang', 'Agen.pantauImbas()', 'primary', 'radar') : '')) + `
+      btn(WA.boleh() ? 'PERINGATAN WHATSAPP' : 'SIMULASI PERINGATAN WHATSAPP', 'Peringatan.simulasi()', 'gold', 'message-circle') + (Auth.can('agen.jalan') ? btn('Jalankan PANTAU AI Sekarang', 'Agen.pantauImbas()', 'primary', 'radar') : '')) + `
       <div class="grid g2">
         ${kad('Jadual Peringatan', jadual(['Peringkat', 'Tindakan'], PERINGKAT.map(p => [`<b>${esc(p.nama)}</b>`, esc(p.tindakan)]).concat([['<b>Apabila tugasan disahkan selesai</b>', 'Hentikan semua peringatan berkaitan tugasan tersebut']])), '', 'calendar-clock')}
         ${kad('Status Penjadual & Saluran', `<dl class="dl">
           <dt>Imbasan harian automatik</dt><dd>${c.auto_pantau ? badge('Aktif', 'ok') : badge('Dimatikan', 'neutral')} ${Auth.can('pantau.konfig') ? btn(c.auto_pantau ? 'Matikan' : 'Aktifkan', 'Peringatan.togol()', 'sm ghost') : ''}</dd>
           <dt>Imbasan terakhir</dt><dd>${fmtT(c.pantau_terakhir)}</dd>
           <dt>Mod</dt><dd>${c.mod === 'produksi' ? badge('Produksi', 'ok') : badge('Demonstrasi — tiada penghantaran sebenar', 'gold')}</dd>
-          <dt>WhatsApp (Twilio)</dt><dd>${c.mod === 'produksi' && c.wa_aktif ? badge('Aktif melalui backend', 'ok') : badge('Tidak aktif', 'neutral')}</dd>
+          <dt>WhatsApp</dt><dd>${badge('Click-to-Chat (dihantar oleh Pengetua)', 'ok')} ${c.mod === 'produksi' && c.wa_aktif ? badge('Automatik: Twilio aktif', 'ok') : ''}</dd>
           <dt>E-mel transaksi</dt><dd>${c.mod === 'produksi' && c.emel_aktif ? badge('Aktif (Gmail)', 'ok') : badge('Tidak aktif', 'neutral')}</dd>
           <dt>Had harian / penerima</dt><dd>${c.had_harian} mesej</dd></dl>
           <p class="note">${ic('shield')} Kunci API disimpan di pelayan (Supabase Edge Functions). Pelayar tidak pernah memegang kunci WhatsApp atau e-mel. Penjadual pelayar berjalan semasa aplikasi dibuka; mod produksi menggunakan pg_cron.</p>`, '', 'server')}
       </div>
       ${kad('Sejarah Peringatan', jadual(['Masa', 'Tugasan', 'Peringkat', 'Saluran', 'Penerima', 'Status', ''], P.slice(0, 100).map(p => [fmtMasaPendek(p.masa), p.tugasan_id ? `<a href="#/tugasan?id=${p.tugasan_id}">${p.tugasan_id}</a>` : '—', esc(NAMA_PERINGKAT[p.peringkat] || p.peringkat) + ' ' + demoTag(p), badge(p.saluran, 'info'), esc(p.penerima), badge(p.status),
-        `<div class="row">${btn(ic('eye'), `Peringatan.mesej('${p.id}')`, 'icon-btn sm')}${p.penerima_id === me.id && p.saluran === 'whatsapp' && Auth.can('respons.hantar') ? btn('Balas', `Peringatan.balas('${p.tugasan_id}','${p.id}')`, 'sm') : ''}</div>`])), '', 'history')}
+        `<div class="row">${btn(ic('eye'), `Peringatan.mesej('${p.id}')`, 'icon-btn sm')}${p.penerima_id === me.id && p.saluran === 'whatsapp' && Auth.can('respons.hantar') ? btn('Balas', `Peringatan.balas('${p.tugasan_id}','${p.id}')`, 'sm') : ''}${WA.boleh() && p.saluran === 'whatsapp' && p.tugasan_id && !String(p.status).startsWith('DIHANTAR') && !String(p.status).startsWith('DISEKAT') ? btn('WhatsApp', `WA.hantar('${p.tugasan_id}','${p.id}')`, 'sm wa', 'send') : ''}</div>`])), '', 'history')}
       ${kad('Respons Dua Hala GPM', jadual(['Masa', 'Tugasan', 'Respons', 'Catatan', 'Anggaran Siap', 'Saluran'], R.map(r => [fmtMasaPendek(r.masa), esc(r.tugasan_id), badge(r.respons, r.respons === 'PERLU BANTUAN' ? 'err' : r.respons === 'SELESAI' ? 'ok' : 'info') + ' ' + demoTag(r), esc(r.catatan || '—'), fmtPendekN(r.anggaran_siap), esc(r.saluran)])), '', 'message-square-reply')}
       ${kad('Rekod Persetujuan Penerima', jadual(['Pengguna', 'Saluran', 'Persetujuan', 'Tarikh', 'Kaedah'], DB.q('persetujuan_notifikasi').map(p => [esc(namaPendek(namaPengguna(p.pengguna_id))), badge(p.saluran, 'info'), p.setuju ? badge('Setuju', 'ok') : badge('Tarik balik', 'err'), fmtMasaPendek(p.tarikh), esc(p.kaedah)])), '', 'shield-check')}`;
   },
@@ -217,7 +217,7 @@ Pages['peringatan'] = {
 const Peringatan = {
   simulasi() {
     const T = DB.q('tugasan', t => Tugas.aktif(t)).sort((a, b) => Tugas.lewat(b) - Tugas.lewat(a));
-    UI.modal({ tajuk: 'Simulasi Peringatan WhatsApp', isi: `<div class="form"><label>Pilih tugasan<select name="t">${UI.pilihan(T.map(t => [t.id, `${t.id} — ${t.nama}${Tugas.lewat(t) ? ` (lewat ${Tugas.lewat(t)} hari)` : ''}`]))}</select></label></div>`,
+    UI.modal({ tajuk: WA.boleh() ? 'Peringatan WhatsApp' : 'Simulasi Peringatan WhatsApp', isi: `<div class="form"><label>Pilih tugasan<select name="t">${UI.pilihan(T.map(t => [t.id, `${t.id} — ${t.nama}${Tugas.lewat(t) ? ` (lewat ${Tugas.lewat(t)} hari)` : ''}`]))}</select></label></div>`,
       butang: [{ label: 'Papar Mesej', kelas: 'primary', onClick: (c, el) => { const id = UI.data(el).t; c(); this.pratonton(id); } }] });
   },
   pratonton(id) {
@@ -226,12 +226,14 @@ const Peringatan = {
     const setuju = DB.q('persetujuan_notifikasi', p => p.pengguna_id === g.id && p.saluran === 'whatsapp' && p.setuju).length;
     const c = Config.get();
     logAgen('PANTAU AI', 'hantar_whatsapp', { sebab: `Simulasi peringatan oleh ${Auth.user.nama}`, data: `tugasan ${id}`, keputusan: 'Pratonton dipaparkan; TIADA mesej dihantar.', kelulusan: 'Simulasi' });
-    UI.modal({ tajuk: 'Pratonton Peringatan WhatsApp — SIMULASI', lebar: 'wide', isi: `
-      <div class="sim-flag">${ic('flask-conical')} SIMULASI — mesej ini TIDAK dihantar.</div>
-      <dl class="dl"><dt>Penerima</dt><dd>${esc(g.nama)} (${esc(sembunyiTel(g.telefon))})</dd><dt>Saluran penghantaran</dt><dd>WhatsApp melalui Twilio (rakan rasmi WhatsApp Business Platform), dihantar oleh pelayan; GPM membalas 1, 2 atau 3</dd>
+    const boleh = WA.boleh();
+    UI.modal({ tajuk: boleh ? 'Pratonton Peringatan WhatsApp' : 'Pratonton Peringatan WhatsApp — SIMULASI', lebar: 'wide',
+      butang: boleh ? [{ label: `${ic('send')} Hantar melalui WhatsApp`, kelas: 'primary wa', onClick: c => { c(); WA.hantar(id); } }] : [], isi: `
+      ${boleh ? `<div class="sim-flag">${ic('info')} Pratonton — tiada mesej dihantar sehingga anda menekan <b>Hantar melalui WhatsApp</b> dan menghantarnya di WhatsApp.</div>` : `<div class="sim-flag">${ic('flask-conical')} SIMULASI — mesej ini TIDAK dihantar.</div>`}
+      <dl class="dl"><dt>Penerima</dt><dd>${esc(g.nama)} (${esc(sembunyiTel(g.telefon))})</dd><dt>Saluran penghantaran</dt><dd>WhatsApp Click-to-Chat rasmi (wa.me) — mesej disediakan oleh PANTAU AI, dihantar oleh Pengetua; GPM mengemas kini status dalam AI-LIBTRACK</dd>
       <dt>Persetujuan penerima</dt><dd>${setuju ? badge('Ada rekod persetujuan', 'ok') : badge('Tiada persetujuan — mesej akan disekat', 'err')}</dd>
       <dt>Peringkat jadual semasa</dt><dd>${pk ? `${esc(pk.nama)} — ${esc(pk.tindakan)}` : 'Tiada peringkat aktif (lebih 3 hari sebelum tarikh akhir)'}</dd></dl>
-      <div class="phone"><div class="phone-h">${ic('message-circle')} AI-LIBTRACK</div><pre class="wa">${esc(PANTAU.mesejWA(t))}</pre><div class="wa-btns"><span>SELESAI</span><span>DALAM PROSES</span><span>PERLU BANTUAN</span></div></div>
+      <div class="phone"><div class="phone-h">${ic('message-circle')} AI-LIBTRACK</div><pre class="wa">${esc(WA.mesej(t))}</pre></div>
       <details><summary>Pratonton e-mel</summary><pre class="mail"><b>Subjek:</b> ${esc(PANTAU.emel(t, g, pk ? pk.kod : 'AWAL').subjek)}\n\n${esc(PANTAU.emel(t, g, pk ? pk.kod : 'AWAL').mesej)}</pre></details>` });
   },
   mesej(id) {
@@ -252,6 +254,40 @@ const Peringatan = {
       } }] });
   },
   togol() { Auth.perlu('pantau.konfig'); const c = Config.get(); Config.set({ auto_pantau: !c.auto_pantau }); Audit.log('Imbasan automatik PANTAU AI', !c.auto_pantau ? 'Diaktifkan' : 'Dimatikan'); App.route(); },
+};
+
+/* WhatsApp Click-to-Chat rasmi (wa.me): WhatsApp dibuka dengan mesej siap ditaip; pengguna sendiri menekan Hantar.
+   Tiada token/akaun diperlukan dan tiada automasi tidak rasmi. Persetujuan penerima tetap diwajibkan. */
+const WA = {
+  nombor(tel) { let d = String(tel || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '6' + d; return d; },
+  sah(tel) { return /^\d{10,15}$/.test(this.nombor(tel)) && !/^60100000\d{3}$/.test(this.nombor(tel)); },
+  boleh() { return Auth.can('tugasan.cipta'); },
+  mesej(t) {
+    const pautan = `${location.origin}${location.pathname}#/tugasan?id=${t.id}`;
+    return PANTAU.mesejWA(t).replace(/Mohon tuan\/puan[\s\S]*?3\. PERLU BANTUAN/, `Sila kemas kini status (SELESAI / DALAM PROSES / PERLU BANTUAN) melalui AI-LIBTRACK:\n${pautan}`);
+  },
+  hantar(tid, pid) {
+    if (!this.boleh()) return UI.toast('Hanya Pengetua boleh menghantar peringatan WhatsApp.', 'err');
+    const t = DB.get('tugasan', tid);
+    if (!t) return UI.toast('Tugasan tidak ditemui.', 'err');
+    const g = DB.raw('pengguna').find(u => u.id === t.pegawai_id);
+    if (!g || !this.sah(g.telefon)) return UI.toast('GPM belum mendaftar nombor WhatsApp sebenar (Tetapan Sistem → Profil).', 'err');
+    if (!DB.q('persetujuan_notifikasi', x => x.pengguna_id === g.id && x.saluran === 'whatsapp' && x.setuju).length) return UI.toast('GPM belum memberi persetujuan menerima WhatsApp — mesej disekat.', 'err');
+    const mesej = this.mesej(t);
+    window.open(`https://wa.me/${this.nombor(g.telefon)}?text=${encodeURIComponent(mesej)}`, '_blank', 'noopener');
+    UI.modal({ tajuk: 'Hantar Peringatan melalui WhatsApp', isi: `<p>${ic('message-circle')} WhatsApp telah dibuka dengan mesej peringatan kepada <b>${esc(g.nama)}</b> (${esc(sembunyiTel(g.telefon))}).</p>
+      <ol class="bul"><li>Semak mesej di WhatsApp.</li><li>Tekan <b>Hantar</b> di WhatsApp.</li><li>Kembali ke sini dan tekan <b>"Ya, sudah dihantar"</b> supaya ia direkod.</li></ol>
+      <p class="note">${ic('info')} Jika WhatsApp tidak terbuka, benarkan tetingkap timbul (pop-up) atau pasang WhatsApp Desktop / log masuk WhatsApp Web.</p>`,
+      butang: [{ label: 'Ya, sudah dihantar', kelas: 'primary', onClick: c => {
+        const pk = PANTAU.peringkat(bezaHari(t.tarikh_akhir, hariIni()));
+        const data = { status: 'DIHANTAR (WhatsApp manual)', dihantar_oleh: Auth.user.id, masa_hantar: new Date().toISOString() };
+        const ada = pid && DB.get('peringatan', pid);
+        const row = ada ? DB.update('peringatan', pid, { ...data, mesej }) : DB.insert('peringatan', { tugasan_id: t.id, peringkat: pk ? pk.kod : 'MANUAL', saluran: 'whatsapp', penerima_id: g.id, penerima: sembunyiTel(g.telefon), mesej, subjek: '', masa: new Date().toISOString(), kunci_unik: `${t.id}:MANUAL:${Date.now()}`, ...data });
+        logAgen('PANTAU AI', 'hantar_whatsapp', { sebab: `Peringatan "${t.nama}"`, data: `tugasan ${t.id}; peringatan ${row.id}`, keputusan: `Mesej WhatsApp dihantar oleh ${Auth.user.nama} melalui WhatsApp Click-to-Chat (diluluskan manusia).`, kelulusan: 'Diluluskan PGB' });
+        Audit.log('Peringatan WhatsApp dihantar', `${t.id} → ${sembunyiTel(g.telefon)}`);
+        c(); UI.toast('Peringatan WhatsApp direkod sebagai dihantar.'); App.route(); App.refreshBadge();
+      } }] });
+  },
 };
 
 /* =================== 10. BIMBINGAN DAN INTERVENSI =================== */

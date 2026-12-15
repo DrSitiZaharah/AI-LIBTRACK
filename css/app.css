@@ -336,6 +336,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 .nisbah-v { font-size: 36px; font-weight: 800; color: var(--teal); line-height: 1.1; }
 .t-warn { color: var(--warn); } .t-ok { color: var(--ok); }
 .tbl td > .row { flex-wrap: nowrap; }
+.btn.wa { background: #25d366; border-color: #25d366; color: #fff; } .btn.wa:hover { background: #1ebe5b; }
 .rep-h { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 4px 0 8px; }
 .tbl-dt .tbl, .tbl-rb .tbl { table-layout: fixed; }
 .tbl-dt th:nth-child(1) { width: 30%; } .tbl-dt th:nth-child(3) { width: 140px; } .tbl-dt th:nth-child(4), .tbl-rb th:nth-child(5) { width: 56px; }

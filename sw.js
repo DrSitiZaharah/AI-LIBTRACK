@@ -1,7 +1,7 @@
 /* AI-LIBTRACK — service worker: membolehkan aplikasi dibuka tanpa internet.
    Fail aplikasi: rangkaian dahulu (versi terkini), salinan simpanan jika luar talian.
    Pustaka CDN berversi & fon: simpanan dahulu. Permintaan Supabase (data, AI, e-mel) tidak pernah disimpan. */
-const CACHE = 'ailibtrack-v20261213a';
+const CACHE = 'ailibtrack-v20261215a';
 const APP = [
   './', 'index.html', 'css/app.css',
   'js/config.js', 'js/util.js', 'js/db.js', 'js/awan.js', 'js/seed.js', 'js/auth.js', 'js/agents.js', 'js/ai.js',

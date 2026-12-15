@@ -40,7 +40,7 @@ function tone(s) {
     'Menunggu Pengesahan': 'gold', 'Belum Disemak': 'gold', 'Menunggu Kelulusan PGB': 'gold', 'Permohonan Baharu': 'gold', 'Terbuka': 'gold', 'Dijadualkan': 'info',
     'Perlu Penambahbaikan': 'warn', 'Perlu Pembetulan': 'warn', 'SIMULASI': 'neutral', 'Belum Mula': 'neutral', 'Dirancang': 'neutral',
     'GAGAL': 'err', 'Ditolak': 'err', 'DISEKAT': 'err', 'Lewat': 'err',
-  })[s] || (String(s).startsWith('DISEKAT') ? 'err' : String(s).startsWith('SIMULASI') ? 'neutral' : 'neutral');
+  })[s] || (String(s).startsWith('DIHANTAR') ? 'ok' : String(s).startsWith('DISEKAT') ? 'err' : String(s).startsWith('SIMULASI') ? 'neutral' : 'neutral');
 }
 function badge(text, t) { return `<span class="badge b-${t || tone(text)}">${esc(text)}</span>`; }
 function progress(n) { n = Math.max(0, Math.min(100, +n || 0)); return `<div class="prog" title="${n}%"><span style="width:${n}%"></span></div><small class="muted">${n}%</small>`; }

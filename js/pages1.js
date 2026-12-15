@@ -192,7 +192,8 @@ const Tugasan = {
     if (u.id === t.pegawai_id && Tugas.aktif(t)) butang.push({ label: 'Balas Peringatan', onClick: c => { c(); Peringatan.balas(id); } });
     if (Auth.can('tugasan.sahkan') && t.status === 'Menunggu Pengesahan') butang.push({ label: 'Sahkan / Semak', kelas: 'primary', onClick: c => { c(); Tugasan.sahkan(id); } });
     if (Auth.can('tugasan.cipta')) butang.push({ label: 'Sunting', onClick: c => { c(); Tugasan.borang(id); } });
-    butang.push({ label: 'Simulasi Peringatan WhatsApp', onClick: () => Peringatan.pratonton(id) });
+    if (WA.boleh() && Tugas.aktif(t)) butang.push({ label: `${ic('send')} Hantar melalui WhatsApp`, kelas: 'wa', onClick: () => WA.hantar(id) });
+    butang.push({ label: WA.boleh() ? 'Pratonton Peringatan WhatsApp' : 'Simulasi Peringatan WhatsApp', onClick: () => Peringatan.pratonton(id) });
     UI.modal({ tajuk: `${t.id} — ${t.nama}`, lebar: 'wide', butang, isi: `
       ${demoTag(t)}
       <dl class="dl">
