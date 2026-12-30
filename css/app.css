@@ -379,3 +379,27 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 .eko-login input { font-size: 20px; padding: 12px; }
 body.eko-murid .main { font-size: 15.5px; }
 body.eko-murid .btn { min-height: 44px; }
+/* Fasa 3 — komponen AI bacaan & laluan intervensi */
+.eko-ai-lbl { margin: 8px 0 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.eko-ai-lbl .ic { color: var(--gold); width: 14px; height: 14px; }
+.eko-cabaran { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--teal) 10%, transparent); }
+.eko-cadang { border-color: var(--teal); }
+.eko-langkah { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; counter-reset: none; }
+.eko-langkah > li { border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 12px; align-items: start; }
+.eko-langkah > li.ok { border-left: 4px solid var(--ok); }
+.eko-langkah-h { display: flex; gap: 10px; align-items: flex-start; }
+.eko-langkah-h > span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--info-bg); color: var(--navy-2); flex-shrink: 0; }
+.eko-langkah > li.ok .eko-langkah-h > span { background: var(--ok-bg); color: var(--ok); }
+.eko-langkah-h b { display: block; } .eko-langkah-h small { color: var(--muted); }
+.eko-langkah-b { font-size: 13.5px; display: grid; gap: 6px; justify-items: start; }
+.eko-cadang-iv { display: flex; gap: 10px; justify-content: space-between; align-items: center; border: 1px dashed var(--border); border-radius: 10px; padding: 8px 10px; margin: 6px 0; width: 100%; }
+.eko-cadang-iv p { margin: 0; }
+.eko-kuiz fieldset { margin-bottom: 12px; }
+.eko-kuiz-h { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+.eko-kuiz-h.ok { border-left: 4px solid var(--ok); } .eko-kuiz-h.x { border-left: 4px solid var(--warn, #d97706); }
+.eko-kuiz-h p { margin: 4px 0; }
+.eko-galakan-teks { font-size: 16px; font-weight: 600; }
+.eko-notis { border-bottom: 1px solid var(--border); padding: 8px 0; } .eko-notis:last-child { border: 0; }
+.eko-notis.baru b::before { content: '● '; color: var(--teal); }
+.eko-notis p { margin: 4px 0 0; }
+@media (max-width: 720px) { .eko-langkah > li { grid-template-columns: 1fr; } }

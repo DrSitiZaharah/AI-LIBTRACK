@@ -14,8 +14,8 @@ const hariLalu = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10
 
 const Eko = {
   NAV: {
-    MURID: [['laman', 'Laman Saya', 'house'], ['rekod', 'Rekod Bacaan', 'book-plus'], ['matlamat', 'Matlamat Saya', 'target'], ['katalog', 'Pilih Buku', 'library']],
-    GURU: [['kelas', 'Kelas Saya', 'users'], ['urus', 'Urus Murid', 'user-plus'], ['penjaga', 'Pengesahan Ibu Bapa', 'shield-check']],
+    MURID: [['laman', 'Laman Saya', 'house'], ['rekod', 'Rekod Bacaan', 'book-plus'], ['matlamat', 'Matlamat Saya', 'target'], ['katalog', 'Pilih Buku', 'library'], ['kuiz', 'Kuiz Kefahaman', 'circle-help']],
+    GURU: [['kelas', 'Kelas Saya', 'users'], ['intervensi', 'Laluan Intervensi', 'route'], ['semakan-ai', 'Semakan Output AI', 'shield-alert'], ['urus', 'Urus Murid', 'user-plus'], ['penjaga', 'Pengesahan Ibu Bapa', 'shield-check']],
     IBUBAPA: [['anak', 'Anak Saya', 'heart'], ['keizinan', 'Keizinan', 'file-check'], ['tambah', 'Tambah Anak', 'user-plus']],
   },
   sb() { return Awan.sb; },
@@ -79,9 +79,11 @@ const Eko = {
     document.body.classList.remove('nav-open');
     view.innerHTML = `<p class="muted" style="padding:24px">${ic('loader')} Memuatkan…</p>`; UI.icons();
     App.charts.forEach(c => c.destroy()); App.charts = [];
+    this._selepas = null;
     try { view.innerHTML = await this.halaman[u.peranan + ':' + r].call(this); }
     catch (e) { console.error(e); view.innerHTML = `<div class="card"><h2>Ralat memaparkan halaman</h2><p>${esc(e.message)}</p></div>`; }
     UI.icons();
+    if (this._selepas) { const f = this._selepas; this._selepas = null; f(); }
     window.scrollTo(0, 0);
   },
 
@@ -127,7 +129,7 @@ const Eko = {
       const mt = await sbq(this.sb().from('matlamat_bacaan').select('*').eq('murid_id', m.id).eq('status', 'Aktif').order('tamat').limit(3));
       const lc = this.lencana(s, jum);
       return kepala(`Hai, ${m.nama_paparan}! 👋`, 'Laman bacaan peribadi anda', btn('Rekod Bacaan Baharu', 'Eko.borangBacaan()', 'primary', 'book-plus')) + `
-      <div class="card eko-galakan"><p>${esc(this.galakan(s, m.nama_paparan))}</p><small class="muted">Mesej galakan automatik (templat)</small></div>
+      <div class="card eko-galakan" id="eko-galakan"><p>${esc(this.galakan(s, m.nama_paparan))}</p><small class="muted">Mesej galakan automatik (templat)</small></div>
       <div class="stats">${this.kadStat(s.sesi, 'Sesi membaca (14 hari)', 'book-open')}${this.kadStat(s.minit, 'Minit membaca (14 hari)', 'timer')}${this.kadStat(s.streak, 'Hari berturut-turut', 'flame')}${this.kadStat(jum.buku, 'Buku selesai (semua)', 'book-check')}</div>
       <div class="grid g2">
         ${kad('Matlamat Saya', mt.length ? mt.map(g => { const capai = g.jenis === 'buku' ? jum.buku : g.jenis === 'minit' ? jum.minit : s.hari; const pct = Math.min(100, Math.round(capai / g.sasaran * 100)); return `<div class="eko-mt"><b>${g.sasaran} ${g.jenis === 'buku' ? 'buku' : g.jenis === 'minit' ? 'minit' : 'hari membaca'}</b> <small class="muted">sebelum ${fmtT(g.tamat)}</small><div class="bar"><span style="width:${pct}%"></span></div><small>${capai} / ${g.sasaran} (${pct}%)</small></div>`; }).join('') : `<p class="empty">Belum ada matlamat. ${btn('Tetapkan Matlamat', "location.hash='#/matlamat'", 'sm')}</p>`, '', 'target')}
