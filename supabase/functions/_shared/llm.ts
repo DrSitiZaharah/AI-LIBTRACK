@@ -24,14 +24,18 @@ export async function panggilLLM(sistem: string, pengguna: string, opsyen: { jso
   let ralat = "";
   const log: string[] = [];
   for (const p of PENYEDIA) {
-    for (const model of p.model) {
+    // Cuba semula model pertama sekali selepas 2 saat jika pelayan sibuk (503/429) — lonjakan permintaan biasanya sementara
+    const giliran = p.model.length ? [p.model[0], ...p.model] : [];
+    for (let gi = 0; gi < giliran.length; gi++) {
+      const model = giliran[gi];
+      if (gi === 1) { if (!/sibuk|high demand|overloaded|HTTP 503|HTTP 429|rate/i.test(ralat)) continue; await new Promise((x) => setTimeout(x, 2000)); }
       const r = await fetch(p.url, {
         method: "POST",
         headers: { Authorization: `Bearer ${p.kunci}`, "Content-Type": "application/json" },
         body: JSON.stringify({ model, temperature: opsyen.suhu ?? 0.4, max_tokens: opsyen.maks ?? 1200,
           messages: [{ role: "system", content: sistem }, { role: "user", content: pengguna }],
           ...(opsyen.json ? { response_format: { type: "json_object" } } : {}), ...penaakulan(p.nama, model) }),
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(45000),
       }).catch((e) => ({ ok: false, status: 0, json: async () => ({ error: { message: String(e) } }) }) as unknown as Response);
       const j = await r.json().catch(() => ({}));
       if (r.ok) {

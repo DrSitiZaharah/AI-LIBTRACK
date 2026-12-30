@@ -403,3 +403,8 @@ body.eko-murid .btn { min-height: 44px; }
 .eko-notis.baru b::before { content: '● '; color: var(--teal); }
 .eko-notis p { margin: 4px 0 0; }
 @media (max-width: 720px) { .eko-langkah > li { grid-template-columns: 1fr; } }
+/* Fasa 4 — analitik kelas, PARENT AI, mesej */
+.eko-kelas-ai { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.eko-kelas-ai h4, .eko-pa h4 { display: flex; gap: 6px; align-items: center; }
+.eko-notis.masuk { border-left: 3px solid var(--teal); padding-left: 10px; }
+.eko-notis.keluar { border-left: 3px solid var(--border); padding-left: 10px; }

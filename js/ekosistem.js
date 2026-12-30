@@ -15,7 +15,7 @@ const hariLalu = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10
 const Eko = {
   NAV: {
     MURID: [['laman', 'Laman Saya', 'house'], ['rekod', 'Rekod Bacaan', 'book-plus'], ['matlamat', 'Matlamat Saya', 'target'], ['katalog', 'Pilih Buku', 'library'], ['kuiz', 'Kuiz Kefahaman', 'circle-help']],
-    GURU: [['kelas', 'Kelas Saya', 'users'], ['intervensi', 'Laluan Intervensi', 'route'], ['semakan-ai', 'Semakan Output AI', 'shield-alert'], ['urus', 'Urus Murid', 'user-plus'], ['penjaga', 'Pengesahan Ibu Bapa', 'shield-check']],
+    GURU: [['kelas', 'Kelas Saya', 'users'], ['intervensi', 'Laluan Intervensi', 'route'], ['mesej', 'Mesej Ibu Bapa', 'mail'], ['semakan-ai', 'Semakan Output AI', 'shield-alert'], ['urus', 'Urus Murid', 'user-plus'], ['penjaga', 'Pengesahan Ibu Bapa', 'shield-check']],
     IBUBAPA: [['anak', 'Anak Saya', 'heart'], ['keizinan', 'Keizinan', 'file-check'], ['tambah', 'Tambah Anak', 'user-plus']],
   },
   sb() { return Awan.sb; },
@@ -153,7 +153,7 @@ const Eko = {
       const sesuai = B.filter(b => minat.has(b.genre));
       const kad1 = b => `<div class="eko-buku"><b>${esc(b.tajuk)}</b><small>${esc(b.genre || '')} · ${esc(b.tahap || '')}</small><p>${esc(b.ringkasan || '')}</p>${btn('Saya baca buku ini', `Eko.borangBacaan('${b.id}')`, 'sm')}</div>`;
       return kepala('Pilih Buku', 'Pilih buku yang anda minati') +
-        kad(`Sesuai dengan minat anda${minat.size ? ` (${[...minat].join(', ')})` : ''}`, sesuai.length ? `<div class="eko-grid">${sesuai.map(kad1).join('')}</div><p class="small muted">Dipadankan mengikut minat yang direkodkan (peraturan mudah). Cadangan pintar RECOMMEND AI akan ditambah dalam fasa seterusnya.</p>` : '<p class="empty">Tiada padanan. Lihat semua buku di bawah.</p>', '', 'sparkles') +
+        kad(`Sesuai dengan minat anda${minat.size ? ` (${[...minat].join(', ')})` : ''}`, sesuai.length ? `<div class="eko-grid">${sesuai.map(kad1).join('')}</div><p class="small muted">Dipadankan mengikut minat yang direkodkan (peraturan mudah).</p>` : '<p class="empty">Tiada padanan. Lihat semua buku di bawah.</p>', '', 'sparkles') +
         kad('Semua Buku', `<div class="eko-grid">${B.map(kad1).join('')}</div>`, '', 'library');
     },
 
@@ -185,10 +185,11 @@ const Eko = {
         const Rm = R.filter(r => r.murid_id === p.murid_id), s = this.ringkas(Rm), m = p.murid;
         out += kad(`${m.nama_paparan} — ${m.kelas?.nama || ''}`, `<div class="stats">${this.kadStat(s.sesi, 'Sesi membaca (14 hari)', 'book-open')}${this.kadStat(s.minit, 'Minit membaca', 'timer')}${this.kadStat(s.buku, 'Buku selesai', 'book-check')}${this.kadStat(s.terakhir ? fmtT(s.terakhir) : '—', 'Bacaan terakhir', 'calendar')}</div>
           <h4>Bacaan terkini</h4>${this.senaraiBacaan(Rm.slice(0, 5))}
-          <h4>Cadangan sokongan di rumah</h4><ul class="bul">${(s.senyap === null || s.senyap >= 4
+          <div id="pa-${m.id}" class="eko-pa" data-murid="${m.id}"><h4>Cadangan sokongan di rumah</h4><ul class="bul">${(s.senyap === null || s.senyap >= 4
             ? ['Luangkan 10–15 minit membaca bersama anak pada waktu yang sama setiap hari.', 'Biar anak memilih buku mengikut minatnya.', 'Tanya satu soalan ringkas tentang cerita selepas membaca — tanpa tekanan.']
             : ['Puji usaha anak, bukan sahaja hasilnya.', 'Ajak anak bercerita tentang buku kegemarannya.', 'Jadilah teladan — biar anak melihat anda membaca juga.']).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-          <p class="small muted">Cadangan umum berasaskan templat. Ringkasan peribadi PARENT AI akan ditambah dalam fasa seterusnya.</p>`, '', 'heart');
+          <p class="small muted">Cadangan umum berasaskan templat.</p></div>
+          <div class="row">${btn('Hantar mesej kepada guru', `EkoAI.borangMesejGuru('${m.id}')`, 'sm', 'mail')}</div>`, '', 'heart');
       }
       return out;
     },
@@ -214,14 +215,16 @@ const Eko = {
   },
   async panelKelas(k) {
     const M = await sbq(this.sb().from('murid').select('id,no_murid,nama_paparan,tahap_bacaan,minat').eq('kelas_id', k.id).eq('aktif', true).order('no_murid'));
-    const R = await this.bacaan(M.map(m => m.id));
+    const [R, KZ] = await Promise.all([this.bacaan(M.map(m => m.id)), M.length ? sbq(this.sb().from('kuiz').select('murid_id,skor,bil_soalan').in('murid_id', M.map(m => m.id)).eq('status', 'Dijawab')) : []]);
+    const kef = id => { const k = KZ.filter(x => x.murid_id === id); return k.length ? Math.round(k.reduce((a, x) => a + x.skor / x.bil_soalan * 100, 0) / k.length) + '%' : '—'; };
     const baris = M.map(m => ({ m, s: this.ringkas(R.filter(r => r.murid_id === m.id)) }));
     const perlu = baris.filter(b => b.s.senyap === null || b.s.senyap >= 7);
     const purata = baris.length ? Math.round(baris.reduce((a, b) => a + b.s.minit, 0) / baris.length) : 0;
     return kad(`${k.nama} (${k.tahap}) · kod kelas ${k.kod_kelas}`, `<div class="stats">${this.kadStat(M.length, 'Murid', 'users')}${this.kadStat(baris.filter(b => b.s.sesi).length, 'Murid membaca (14 hari)', 'book-open')}${this.kadStat(purata, 'Purata minit / murid', 'timer')}${this.kadStat(perlu.length, 'Mungkin perlu galakan', 'hand-heart')}</div>
-      ${jadual(['No.', 'Murid', 'Tahap', 'Sesi', 'Minit', 'Buku selesai', 'Bacaan terakhir', 'Status'], baris.map(({ m, s }) => [m.no_murid, esc(m.nama_paparan), esc(m.tahap_bacaan || '—'), s.sesi, s.minit, s.buku, s.terakhir ? fmtT(s.terakhir) : '—',
+      ${jadual(['No.', 'Murid', 'Tahap', 'Sesi', 'Minit', 'Buku selesai', 'Kefahaman kuiz', 'Bacaan terakhir', 'Status'], baris.map(({ m, s }) => [m.no_murid, esc(m.nama_paparan), esc(m.tahap_bacaan || '—'), s.sesi, s.minit, s.buku, kef(m.id), s.terakhir ? fmtT(s.terakhir) : '—',
         s.senyap === null || s.senyap >= 7 ? badge('Mungkin perlu galakan', 'warn') : s.senyap >= 4 ? badge('Pantau', 'info') : badge('Aktif membaca', 'ok')]))}
-      <p class="small muted">"Mungkin perlu galakan" = tiada rekod bacaan dalam 7 hari (peraturan mudah, bukan label prestasi). Keputusan intervensi dibuat oleh guru. Analitik TEACHER AI akan ditambah dalam fasa seterusnya.</p>`, '', 'users');
+      <p class="small muted">"Mungkin perlu galakan" = tiada rekod bacaan dalam 7 hari (peraturan mudah, bukan label prestasi). Keputusan intervensi dibuat oleh guru.</p>
+      <div id="kelas-ai-${k.id}" class="eko-kelas-ai">${btn('Analitik Kelas TEACHER AI', `EkoAI.analitikKelas('${k.id}')`, 'primary', 'sparkles')} <small class="muted">Tafsiran corak bacaan kelas & cadangan sokongan (murid dihantar sebagai kod, tanpa nama).</small></div>`, '', 'users');
   },
   async panelUrus(k) {
     const M = await sbq(this.sb().from('murid').select('id,no_murid,nama_paparan,tahun_lahir,aktif').eq('kelas_id', k.id).order('no_murid'));

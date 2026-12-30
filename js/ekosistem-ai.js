@@ -220,16 +220,78 @@ const EkoAI = {
 
   /* ---------- Guru: Semakan Output AI ---------- */
   async halamanSemakan() {
-    const A = await sbq(Awan.sb.from('cadangan_ai').select('id,dicipta,komponen,status,laporan,output,model,murid(nama_paparan)').not('murid_id', 'is', null).order('dicipta', { ascending: false }).limit(100));
-    const ringkas = a => a.komponen === 'RECOMMEND AI' ? (a.output.cadangan || []).map(c => c.tajuk).join(', ') : a.komponen === 'MOTIVATE AI' ? a.output.mesej : a.komponen === 'TEACHER AI' ? (a.output.tindakan || []).map(t => t.tindakan).join(' / ') : `${a.output.bil_soalan || ''} soalan`;
+    const A = await sbq(Awan.sb.from('cadangan_ai').select('id,dicipta,komponen,status,laporan,output,model,ringkasan_input,murid(nama_paparan)').order('dicipta', { ascending: false }).limit(100));
+    const ringkas = a => a.komponen === 'RECOMMEND AI' ? (a.output.cadangan || []).map(c => c.tajuk).join(', ') : a.komponen === 'MOTIVATE AI' ? a.output.mesej : a.komponen === 'TEACHER AI' ? (a.output.ringkasan || (a.output.tindakan || []).map(t => t.tindakan).join(' / ')) : a.komponen === 'PARENT AI' ? a.output.ringkasan : `${a.output.bil_soalan || ''} soalan`;
     const dl = A.filter(a => a.status === 'Dilaporkan').length;
     return kepala('Semakan Output AI', 'Semak, terima, tolak atau betulkan output komponen AI bagi murid anda') +
       `<div class="stats s3">${Eko.kadStat(A.length, 'Output AI (100 terkini)', 'sparkles')}${Eko.kadStat(dl, 'Dilaporkan', 'flag', dl ? 'err' : 'ok')}${Eko.kadStat(A.filter(a => a.status === 'Diterima').length, 'Diterima', 'check', 'ok')}</div>` +
-      kad('Log Output AI', jadual(['Masa', 'Komponen', 'Murid', 'Output', 'Model', 'Status', ''], A.map(a => [fmtMasaPendek(a.dicipta), badge(a.komponen, 'info'), esc(a.murid?.nama_paparan || '—'), esc(String(ringkas(a) || '').slice(0, 140)) + (a.laporan ? `<br><small class="err">Laporan: ${esc(a.laporan)}</small>` : ''), esc(a.model || 'peraturan'), badge(a.status, a.status === 'Dilaporkan' ? 'err' : a.status === 'Diterima' ? 'ok' : 'neutral'),
+      kad('Log Output AI', jadual(['Masa', 'Komponen', 'Murid', 'Output', 'Model', 'Status', ''], A.map(a => [fmtMasaPendek(a.dicipta), badge(a.komponen, 'info'), esc(a.murid?.nama_paparan || (String(a.ringkasan_input || '').startsWith('kelas:') ? 'Seluruh kelas' : '—')), esc(String(ringkas(a) || '').slice(0, 140)) + (a.laporan ? `<br><small class="err">Laporan: ${esc(a.laporan)}</small>` : ''), esc(a.model || 'peraturan'), badge(a.status, a.status === 'Dilaporkan' ? 'err' : a.status === 'Diterima' ? 'ok' : 'neutral'),
         `<select onchange="EkoAI.statusAI('${a.id}',this.value)" aria-label="Status">${UI.pilihan(['Baharu', 'Diterima', 'Ditolak', 'Dilaporkan', 'Diperbetulkan'], a.status)}</select>`]), 'Belum ada output AI.'), '', 'shield-alert') +
       '<p class="small muted">Semua output AI dilog untuk ketelusan. Output AI ialah sokongan — bukan pengganti pertimbangan profesional guru.</p>';
   },
   async statusAI(id, status) { await sbq(Awan.sb.from('cadangan_ai').update({ status }).eq('id', id)); UI.toast('Status output AI dikemas kini.'); },
+
+  /* ---------- Fasa 4: TEACHER AI — analitik kelas ---------- */
+  async analitikKelas(kelasId, segar) {
+    const el = document.getElementById('kelas-ai-' + kelasId);
+    el.innerHTML = `<p class="muted">${ic('loader')} TEACHER AI sedang menganalisis corak bacaan kelas…</p>`; UI.icons();
+    try {
+      const [j, M] = await Promise.all([this.ai({ tindakan: 'ringkasan_kelas', kelas_id: kelasId, segar: !!segar }), sbq(Awan.sb.from('murid').select('id,nama_paparan').eq('kelas_id', kelasId))]);
+      const nama = id => esc(M.find(m => m.id === id)?.nama_paparan || 'Murid');
+      const st = j.statistik, beza = st.minit_14h - st.minit_14h_sebelum;
+      el.innerHTML = `<h4>${ic('sparkles')} Analitik Kelas</h4>
+        <div class="stats s3">${Eko.kadStat(`${st.membaca_14h}/${st.murid}`, 'Murid membaca (14 hari)', 'book-open')}${Eko.kadStat(`${st.minit_14h} (${beza >= 0 ? '+' : ''}${beza})`, 'Minit kelas vs 14 hari sebelum', 'trending-up', beza >= 0 ? 'ok' : 'navy')}${Eko.kadStat(st.purata_kefahaman == null ? '—' : st.purata_kefahaman + '%', 'Purata kefahaman kuiz', 'brain')}</div>
+        ${st.genre_popular.length ? `<p class="small"><b>Genre popular (14 hari):</b> ${st.genre_popular.map(g => `${esc(g.genre)} (${g.sesi})`).join(', ')}</p>` : ''}
+        <p class="small muted">Nombor di atas dikira terus daripada rekod dalam sistem (peraturan). Tafsiran di bawah oleh TEACHER AI.</p>
+        <div class="eko-galakan"><p>${esc(j.ringkasan)}</p></div>
+        <div class="grid g2">
+          ${kad('Kekuatan Kelas', `<ul class="bul">${j.kekuatan.map(k => `<li>${esc(k)}</li>`).join('')}</ul>`, '', 'star')}
+          ${kad('Aktiviti Kelas Dicadangkan', j.aktiviti_kelas.map(a => `<p><b>${esc(a.aktiviti)}</b><br><small>${esc(a.sebab)}</small></p>`).join('') || '<p class="empty">—</p>', '', 'users-round')}
+        </div>
+        ${kad('Murid yang Mungkin Memerlukan Sokongan', j.perhatian.length ? j.perhatian.map(p => `<div class="eko-cadang-iv"><p><b>${nama(p.murid_id)}</b> — ${esc(p.sebab)}<br><small>Cadangan: ${esc(p.cadangan)}</small></p>${btn('Buka laluan intervensi', `location.hash='#/intervensi?murid=${p.murid_id}'`, 'sm')}</div>`).join('') : '<p class="empty">Tiada murid dikenal pasti memerlukan sokongan khusus.</p>', '', 'hand-heart')}
+        ${j.dikecualikan ? `<p class="small muted">${j.dikecualikan} murid dikecualikan daripada analisis AI kerana ibu bapa tidak memberi keizinan AI.</p>` : ''}
+        <p class="small muted">${j.cache ? `Analisis hari ini (disimpan ${fmtMasaPendek(j.dicipta)}). ` : ''}${btn('Jana semula', `EkoAI.analitikKelas('${kelasId}', true)`, 'sm ghost', 'refresh-cw')}</p>
+        ${this.labelAI('TEACHER AI', j.model, j.id)}`;
+      UI.icons();
+    } catch (e) { el.innerHTML = `<p class="err">${esc(e.message)}</p>${btn('Cuba lagi', `EkoAI.analitikKelas('${kelasId}')`, 'sm')}`; }
+  },
+
+  /* ---------- Fasa 4: PARENT AI ---------- */
+  async muatParentAI(muridId, segar) {
+    const el = document.getElementById('pa-' + muridId);
+    if (!el) return;
+    const asal = el.innerHTML;
+    el.insertAdjacentHTML('afterbegin', `<p class="muted pa-muat">${ic('loader')} PARENT AI sedang menyediakan ringkasan mingguan…</p>`); UI.icons();
+    try {
+      const j = await this.ai({ tindakan: 'ringkasan_ibubapa', murid_id: muridId, segar: !!segar });
+      const d = j.data;
+      el.innerHTML = `<h4>${ic('sparkles')} Ringkasan Mingguan</h4>
+        <p class="small muted">Minggu ini: ${d.minggu_ini.sesi} sesi, ${d.minggu_ini.minit} minit, ${d.minggu_ini.buku_selesai} buku selesai · Minggu lepas: ${d.minggu_lepas.sesi} sesi, ${d.minggu_lepas.minit} minit${d.purata_kefahaman_kuiz != null ? ` · Purata kuiz ${d.purata_kefahaman_kuiz}%` : ''} (data sebenar)</p>
+        <div class="eko-galakan"><p>${esc(j.ringkasan)}</p>${j.pujian ? `<p class="small">${ic('heart')} <b>Puji anak anda:</b> ${esc(j.pujian)}</p>` : ''}</div>
+        <h4>Aktiviti di rumah (10–15 minit)</h4><ul class="bul">${j.aktiviti_rumah.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+        ${j.soalan_perbualan.length ? `<h4>Soalan untuk berbual tentang buku</h4><ul class="bul">${j.soalan_perbualan.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+        ${this.labelAI('PARENT AI', j.model, j.id)}`;
+      UI.icons();
+    } catch (e) { el.innerHTML = asal; el.insertAdjacentHTML('beforeend', `<p class="small muted">(Ringkasan PARENT AI tidak tersedia: ${esc(e.message)})</p>`); }
+  },
+  borangMesejGuru(muridId) {
+    UI.modal({ tajuk: 'Mesej kepada Guru Kelas', isi: `<div class="form"><p class="note">Mesej dihantar kepada guru kelas anak anda melalui sistem. Elakkan maklumat sensitif (cth. maklumat perubatan terperinci).</p><label>Mesej<textarea name="mesej" maxlength="1000" rows="5"></textarea></label></div>`,
+      butang: [{ label: 'Hantar', kelas: 'primary', onClick: async (c, el) => { await this.ai({ tindakan: 'mesej_guru', murid_id: muridId, mesej: UI.data(el).mesej }); c(); UI.toast('Mesej dihantar kepada guru.'); } }] });
+  },
+
+  /* ---------- Fasa 4: Guru — Mesej Ibu Bapa ---------- */
+  async halamanMesej() {
+    const K = await Eko.kelasGuru();
+    const M = K.length ? await sbq(Awan.sb.from('murid').select('id,no_murid,nama_paparan,kelas(nama)').in('kelas_id', K.map(k => k.id)).eq('aktif', true).order('no_murid')) : [];
+    const N = M.length ? await sbq(Awan.sb.from('notis').select('*').in('murid_id', M.map(m => m.id)).in('untuk', ['GURU', 'IBUBAPA']).order('dicipta', { ascending: false }).limit(200)) : [];
+    const baru = N.filter(n => n.untuk === 'GURU' && !n.dibaca).map(n => n.id);
+    if (baru.length) Awan.sb.from('notis').update({ dibaca: true }).in('id', baru).then(() => {});
+    const nm = id => M.find(m => m.id === id);
+    return kepala('Mesej Ibu Bapa', 'Komunikasi dua hala guru–ibu bapa tentang bacaan murid') +
+      `<div class="stats s3">${Eko.kadStat(N.filter(n => n.untuk === 'GURU').length, 'Mesej diterima', 'inbox')}${Eko.kadStat(baru.length, 'Belum dibaca', 'mail', baru.length ? 'warn' : 'ok')}${Eko.kadStat(N.filter(n => n.untuk === 'IBUBAPA').length, 'Notis dihantar', 'send')}</div>` +
+      kad('Perbualan', N.length ? N.map(n => { const m = nm(n.murid_id); return `<div class="eko-notis ${n.untuk === 'GURU' && baru.includes(n.id) ? 'baru' : ''} ${n.untuk === 'GURU' ? 'masuk' : 'keluar'}"><small class="muted">${n.untuk === 'GURU' ? '⬅ Daripada ibu bapa' : '➡ Kepada ibu bapa'} · ${esc(m?.nama_paparan || '')} (${esc(m?.kelas?.nama || '')}) · ${fmtMasaPendek(n.dicipta)}</small><br><b>${esc(n.tajuk)}</b><p>${esc(n.mesej)}</p>${n.untuk === 'GURU' ? btn('Balas', `EkoAI._draf='';EkoAI.borangNotis('${n.murid_id}')`, 'sm', 'reply') : ''}</div>`; }).join('') : '<p class="empty">Belum ada mesej.</p>', '', 'mail') +
+      '<p class="small muted">Ibu bapa hanya boleh menghantar mesej selepas hubungan mereka dengan murid disahkan oleh guru. Had 10 mesej sehari bagi setiap ibu bapa.</p>';
+  },
 
   /* ---------- Notis (murid & ibu bapa) ---------- */
   async notisHTML(muridIds, untuk) {
@@ -256,10 +318,12 @@ const EkoAI = {
   H['MURID:kuiz'] = () => EkoAI.halamanKuiz();
   H['GURU:intervensi'] = () => EkoAI.halamanIntervensi();
   H['GURU:semakan-ai'] = () => EkoAI.halamanSemakan();
+  H['GURU:mesej'] = () => EkoAI.halamanMesej();
   const anakAsal = H['IBUBAPA:anak'];
   H['IBUBAPA:anak'] = async function () {
     const h = await anakAsal.call(this);
     const P = await sbq(Awan.sb.from('penjaga_murid').select('murid_id').eq('status', 'Disahkan'));
+    this._selepas = () => document.querySelectorAll('.eko-pa').forEach(el => EkoAI.muatParentAI(el.dataset.murid));
     return h + await EkoAI.notisHTML(P.map(p => p.murid_id), 'IBUBAPA');
   };
 })();

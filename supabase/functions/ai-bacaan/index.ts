@@ -4,6 +4,9 @@
 //   QUIZ AI       jana_kuiz / jawab_kuiz — soalan kefahaman daripada ringkasan berlesen ATAU ringkasan murid sendiri;
 //                                      kunci jawapan disimpan berasingan & diskor di pelayan
 //   TEACHER AI    cadang_intervensi — (awal) cadangan sokongan berasaskan data untuk guru; guru yang memutuskan
+//   TEACHER AI    ringkasan_kelas   — (Fasa 4) analitik kelas: statistik peraturan + tafsiran LLM, murid dikod M1..Mn
+//   PARENT AI     ringkasan_ibubapa — (Fasa 4) ringkasan mingguan & aktiviti rumah untuk ibu bapa yang disahkan
+//   mesej_guru                      — (Fasa 4) ibu bapa yang disahkan menghantar mesej kepada guru (had 10/hari)
 //   lapor                           — pengguna melaporkan output AI yang salah / tidak sesuai
 // Privasi: tiada nama murid dihantar kepada LLM — hanya umur, minat, tahap & statistik bacaan.
 // Keizinan: diblok jika ibu bapa yang disahkan menarik balik keizinan "ai". Had: 30 permintaan/pengguna/hari, 1000/sekolah/hari.
@@ -18,7 +21,8 @@ const cors = {
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 class Ralat extends Error { constructor(m: string, public s = 400) { super(m); } }
 type R = Record<string, any>;
-const hari = (n = 0) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+// Tarikh mengikut waktu Malaysia (UTC+8) — selaras dengan tarikh rekod bacaan & tempoh "hari ini"
+const hari = (n = 0) => new Date(Date.now() + 8 * 36e5 - n * 864e5).toISOString().slice(0, 10);
 
 const ASAS = `Anda ialah komponen pintar dalam AI-LIBTRACK, sistem galakan membaca di sekolah Malaysia.
 PERATURAN WAJIB:
@@ -57,7 +61,7 @@ async function muridSasaran(c: Awaited<ReturnType<typeof konteks>>, muridId?: st
 async function semakKeizinanHad(db: SupabaseClient, m: R, authId: string) {
   const { data: tarik } = await db.from("keizinan").select("murid_id").eq("murid_id", m.id).eq("jenis", "ai").eq("setuju", false).limit(1);
   if (tarik?.length) throw new Ralat("Ibu bapa/penjaga tidak memberi keizinan penggunaan AI untuk murid ini. Ciri AI dimatikan.", 403);
-  const mula = hari(0) + "T00:00:00Z";
+  const mula = hari(0) + "T00:00:00+08:00";
   const { count: n1 } = await db.from("cadangan_ai").select("id", { count: "exact", head: true }).eq("pengguna_auth", authId).gte("dicipta", mula);
   if ((n1 ?? 0) >= 30) throw new Ralat("Had harian penggunaan AI anda telah dicapai. Cuba lagi esok.", 429);
   const { count: n2 } = await db.from("cadangan_ai").select("id", { count: "exact", head: true }).eq("sekolah_id", m.sekolah_id).gte("dicipta", mula);
@@ -131,7 +135,7 @@ FORMAT JSON: {"pilihan":[{"no":1,"sebab":"..."}],"tip":"..."}`, { json: true, ma
 /* ---------------- MOTIVATE AI ---------------- */
 async function motivasi(c: Awaited<ReturnType<typeof konteks>>) {
   const m = await muridSasaran(c);
-  const { data: ada } = await c.db.from("cadangan_ai").select("id,output,model").eq("murid_id", m.id).eq("komponen", "MOTIVATE AI").gte("dicipta", hari(0) + "T00:00:00Z").neq("status", "Dilaporkan").order("dicipta", { ascending: false }).limit(1);
+  const { data: ada } = await c.db.from("cadangan_ai").select("id,output,model").eq("murid_id", m.id).eq("komponen", "MOTIVATE AI").gte("dicipta", hari(0) + "T00:00:00+08:00").neq("status", "Dilaporkan").order("dicipta", { ascending: false }).limit(1);
   if (ada?.length) return { ...ada[0].output, id: ada[0].id, model: ada[0].model, cache: true };
   await semakKeizinanHad(c.db, m, c.authId);
   const s = await statistik(c.db, m);
@@ -232,6 +236,127 @@ async function lapor(c: Awaited<ReturnType<typeof konteks>>, b: R) {
   return { ok: true };
 }
 
+/* ---------------- Fasa 4: TEACHER AI (analitik kelas) ---------------- */
+async function hadPengguna(db: SupabaseClient, authId: string, sekolah: string) {
+  const mula = hari(0) + "T00:00:00+08:00";
+  const { count: n1 } = await db.from("cadangan_ai").select("id", { count: "exact", head: true }).eq("pengguna_auth", authId).gte("dicipta", mula);
+  if ((n1 ?? 0) >= 30) throw new Ralat("Had harian penggunaan AI anda telah dicapai. Cuba lagi esok.", 429);
+  const { count: n2 } = await db.from("cadangan_ai").select("id", { count: "exact", head: true }).eq("sekolah_id", sekolah).gte("dicipta", mula);
+  if ((n2 ?? 0) >= 1000) throw new Ralat("Had harian penggunaan AI sekolah telah dicapai.", 429);
+}
+const purata = (a: number[]) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null;
+
+async function ringkasanKelas(c: Awaited<ReturnType<typeof konteks>>, b: R) {
+  if (!["GURU", "PGB", "GPM"].includes(c.p.peranan)) throw new Ralat("Tidak dibenarkan.", 403);
+  // RLS klien pengguna: hanya murid yang boleh diakses pengguna ini
+  const { data: M0 } = await c.user.from("murid").select("id,no_murid,tahun_lahir,tahap_bacaan,minat,sekolah_id").eq("kelas_id", b.kelas_id).eq("aktif", true).order("no_murid");
+  const M = (M0 ?? []) as R[];
+  if (!M.length) throw new Ralat("Tiada murid dalam kelas ini atau anda tidak dibenarkan.", 403);
+  const { data: ok } = await c.user.rpc("pendidik_murid", { m: M[0].id });
+  if (!ok) throw new Ralat("Tidak dibenarkan.", 403);
+  const sekolah = M[0].sekolah_id;
+  const kunci = `kelas:${b.kelas_id}`;
+  if (!b.segar) {
+    const { data: ada } = await c.db.from("cadangan_ai").select("id,output,model,dicipta").eq("komponen", "TEACHER AI").eq("ringkasan_input", kunci).gte("dicipta", hari(0) + "T00:00:00+08:00").neq("status", "Dilaporkan").order("dicipta", { ascending: false }).limit(1);
+    if (ada?.length) return { ...ada[0].output, id: ada[0].id, model: ada[0].model, cache: true, dicipta: ada[0].dicipta };
+  }
+  await hadPengguna(c.db, c.authId, sekolah);
+  const ids = M.map((m) => m.id);
+  const [{ data: Rb }, { data: KZ }, { data: TZ }] = await Promise.all([
+    c.db.from("rekod_bacaan").select("murid_id,tarikh,minit,selesai,buku(genre)").in("murid_id", ids).gte("tarikh", hari(27)),
+    c.db.from("kuiz").select("murid_id,skor,bil_soalan").in("murid_id", ids).eq("status", "Dijawab"),
+    c.db.from("keizinan").select("murid_id").in("murid_id", ids).eq("jenis", "ai").eq("setuju", false),
+  ]);
+  const tarik = new Set((TZ ?? []).map((t) => t.murid_id));
+  const thn = new Date().getFullYear();
+  const per = M.map((m, i) => {
+    const r = (Rb ?? []).filter((x) => x.murid_id === m.id);
+    const a = r.filter((x) => x.tarikh >= hari(13)), z = r.filter((x) => x.tarikh < hari(13));
+    const kz = (KZ ?? []).filter((k) => k.murid_id === m.id).map((k) => k.skor / k.bil_soalan * 100);
+    const akhir = r.map((x) => x.tarikh).sort().pop() ?? null;
+    return { kod: `M${i + 1}`, murid_id: m.id, keizinan_ai: !tarik.has(m.id), umur: m.tahun_lahir ? thn - m.tahun_lahir : null, tahap: m.tahap_bacaan ?? null, minat: m.minat ?? [],
+      sesi_14h: a.length, minit_14h: a.reduce((x, y) => x + (y.minit || 0), 0), sesi_14h_sebelum: z.length, minit_14h_sebelum: z.reduce((x, y) => x + (y.minit || 0), 0),
+      buku_selesai_28h: r.filter((x) => x.selesai).length, hari_sejak_bacaan: akhir ? Math.round((Date.parse(hari(0)) - Date.parse(akhir)) / 864e5) : null,
+      kefahaman: purata(kz), bil_kuiz: kz.length };
+  });
+  const genre: Record<string, number> = {};
+  for (const r of (Rb ?? []) as R[]) if (r.buku?.genre && r.tarikh >= hari(13)) genre[r.buku.genre] = (genre[r.buku.genre] ?? 0) + 1;
+  // Statistik kelas (peraturan, data sebenar dalam sistem)
+  const statistik = {
+    murid: M.length, membaca_14h: per.filter((p) => p.sesi_14h > 0).length, minit_14h: per.reduce((a, p) => a + p.minit_14h, 0), minit_14h_sebelum: per.reduce((a, p) => a + p.minit_14h_sebelum, 0),
+    tiada_bacaan_7h: per.filter((p) => p.hari_sejak_bacaan == null || p.hari_sejak_bacaan >= 7).length, purata_kefahaman: purata(per.filter((p) => p.kefahaman != null).map((p) => p.kefahaman!)),
+    genre_popular: Object.entries(genre).sort((a, z) => z[1] - a[1]).slice(0, 5).map(([g, n]) => ({ genre: g, sesi: n })),
+  };
+  const dataLLM = per.filter((p) => p.keizinan_ai).map(({ murid_id: _m, keizinan_ai: _k, ...x }) => x);
+  const r = await panggilLLM(`${ASAS}\nAnda TEACHER AI: bantu guru kelas memahami corak bacaan kelasnya dan merancang sokongan. Guru membuat keputusan. Murid dikenal pasti dengan kod sahaja (M1, M2, …). Jangan cadangkan hukuman, ranking, label atau persaingan antara murid.`,
+    `STATISTIK KELAS: ${JSON.stringify(statistik)}
+DATA MURID (kod tanpa nama; 14h = 14 hari terakhir; "sebelum" = 14 hari sebelumnya): ${JSON.stringify(dataLLM)}
+TUGAS:
+1. "ringkasan": 2–3 ayat tentang corak bacaan kelas, berasaskan nombor sebenar di atas (jangan reka nombor; nyatakan jika data terhad). Bezakan jumlah kelas dengan murid individu — jangan kata "semua murid" meningkat kecuali data setiap murid menunjukkannya. Jangan rujuk kod murid dalam ringkasan.
+2. "kekuatan": 2 perkara positif kelas.
+3. "perhatian": murid (kod) yang mungkin memerlukan sokongan — sebab berasaskan data + satu cadangan sokongan positif. Maks 5. Jangan sertakan murid yang tiada isu.
+4. "aktiviti_kelas": 2 aktiviti bacaan kelas yang inklusif dan tidak bersaing, sesuai dengan genre popular.
+FORMAT JSON: {"ringkasan":"...","kekuatan":["..."],"perhatian":[{"kod":"M1","sebab":"...","cadangan":"..."}],"aktiviti_kelas":[{"aktiviti":"...","sebab":"..."}]}`, { json: true, maks: 2000, suhu: 0.4 });
+  const d = r.data as R;
+  if (!d?.ringkasan || !kandunganSelamat(d)) throw new Ralat("Analitik AI tidak dapat dijana. Cuba lagi.", 502);
+  const peta = new Map(per.map((p) => [p.kod, p.murid_id]));
+  const out = {
+    statistik, ringkasan: String(d.ringkasan).slice(0, 600),
+    kekuatan: (Array.isArray(d.kekuatan) ? d.kekuatan : []).slice(0, 3).map((x: unknown) => String(x).slice(0, 250)),
+    perhatian: (Array.isArray(d.perhatian) ? d.perhatian : []).filter((x: R) => peta.has(x?.kod)).slice(0, 5).map((x: R) => ({ murid_id: peta.get(x.kod), sebab: String(x.sebab ?? "").slice(0, 300), cadangan: String(x.cadangan ?? "").slice(0, 300) })),
+    aktiviti_kelas: (Array.isArray(d.aktiviti_kelas) ? d.aktiviti_kelas : []).slice(0, 3).map((x: R) => ({ aktiviti: String(x.aktiviti ?? "").slice(0, 300), sebab: String(x.sebab ?? "").slice(0, 300) })),
+    dikecualikan: M.length - dataLLM.length,
+  };
+  const id = await simpan(c.db, null, sekolah, "TEACHER AI", c.authId, kunci, out, r.model);
+  return { ...out, id, model: r.model, dicipta: new Date().toISOString() };
+}
+
+/* ---------------- Fasa 4: PARENT AI ---------------- */
+async function anakDisahkan(c: Awaited<ReturnType<typeof konteks>>, muridId: string) {
+  if (c.p.peranan !== "IBUBAPA") throw new Ralat("Tidak dibenarkan.", 403);
+  const { data: pj } = await c.db.from("penjaga_murid").select("murid_id").eq("penjaga_auth", c.authId).eq("murid_id", muridId).eq("status", "Disahkan").maybeSingle();
+  if (!pj) throw new Ralat("Anak ini belum disahkan oleh guru.", 403);
+  const { data: m } = await c.db.from("murid").select("*").eq("id", muridId).single();
+  return m as R;
+}
+async function ringkasanIbuBapa(c: Awaited<ReturnType<typeof konteks>>, b: R) {
+  const m = await anakDisahkan(c, b.murid_id);
+  if (!b.segar) {
+    const { data: ada } = await c.db.from("cadangan_ai").select("id,output,model,dicipta").eq("murid_id", m.id).eq("komponen", "PARENT AI").gte("dicipta", hari(0) + "T00:00:00+08:00").neq("status", "Dilaporkan").order("dicipta", { ascending: false }).limit(1);
+    if (ada?.length) return { ...ada[0].output, id: ada[0].id, model: ada[0].model, cache: true };
+  }
+  await semakKeizinanHad(c.db, m, c.authId);
+  const s = await statistik(c.db, m);
+  const r7 = s.Rb.filter((r) => r.tarikh >= hari(6)), p7 = s.Rb.filter((r) => r.tarikh < hari(6) && r.tarikh >= hari(13));
+  const { data: mt } = await c.db.from("matlamat_bacaan").select("jenis,sasaran,tamat").eq("murid_id", m.id).eq("status", "Aktif").limit(3);
+  const data = { umur: s.umur, minat: m.minat ?? [], minggu_ini: { sesi: r7.length, minit: r7.reduce((a, r) => a + (r.minit || 0), 0), buku_selesai: r7.filter((r) => r.selesai).length, tajuk: [...new Set(r7.map((r) => r.buku?.tajuk ?? r.tajuk_bebas).filter(Boolean))].slice(0, 5) },
+    minggu_lepas: { sesi: p7.length, minit: p7.reduce((a, r) => a + (r.minit || 0), 0) }, purata_kefahaman_kuiz: s.purata_kefahaman, matlamat_aktif: mt ?? [] };
+  const r = await panggilLLM(`${ASAS}\nAnda PARENT AI: terangkan kemajuan bacaan anak kepada ibu bapa dengan bahasa mudah, mesra dan tidak menghakimi, serta cadangkan sokongan di rumah. Rujuk murid sebagai "anak anda".`,
+    `DATA BACAAN (sebenar, direkod dalam sistem): ${JSON.stringify(data)}
+TUGAS: (1) "ringkasan": 2–3 ayat tentang bacaan minggu ini berbanding minggu lepas, guna nombor sebenar sahaja; jika tiada bacaan, nyatakan dengan lembut. (2) "pujian": satu perkara yang ibu bapa boleh puji (usaha). (3) "aktiviti_rumah": 3 aktiviti 10–15 minit yang praktikal dan percuma, sesuai minat anak. (4) "soalan_perbualan": 2 soalan santai untuk berbual tentang buku. Elakkan nada menyalahkan ibu bapa atau anak.
+FORMAT JSON: {"ringkasan":"...","pujian":"...","aktiviti_rumah":["..."],"soalan_perbualan":["..."]}`, { json: true, maks: 1200, suhu: 0.5 });
+  const d = r.data as R;
+  if (!d?.ringkasan || !kandunganSelamat(d)) throw new Ralat("Ringkasan tidak dapat dijana. Cuba lagi.", 502);
+  const out = { data: { minggu_ini: data.minggu_ini, minggu_lepas: data.minggu_lepas, purata_kefahaman_kuiz: data.purata_kefahaman_kuiz },
+    ringkasan: String(d.ringkasan).slice(0, 600), pujian: String(d.pujian ?? "").slice(0, 250),
+    aktiviti_rumah: (Array.isArray(d.aktiviti_rumah) ? d.aktiviti_rumah : []).slice(0, 3).map((x: unknown) => String(x).slice(0, 250)),
+    soalan_perbualan: (Array.isArray(d.soalan_perbualan) ? d.soalan_perbualan : []).slice(0, 2).map((x: unknown) => String(x).slice(0, 200)) };
+  const id = await simpan(c.db, m, m.sekolah_id, "PARENT AI", c.authId, `minggu ini ${data.minggu_ini.sesi} sesi`, out, r.model);
+  return { ...out, id, model: r.model };
+}
+
+/* ---------------- Fasa 4: mesej ibu bapa → guru ---------------- */
+async function mesejGuru(c: Awaited<ReturnType<typeof konteks>>, b: R) {
+  const m = await anakDisahkan(c, b.murid_id);
+  const mesej = String(b.mesej ?? "").trim().slice(0, 1000);
+  if (mesej.length < 2) throw new Ralat("Tulis mesej anda.");
+  const { count } = await c.db.from("notis").select("id", { count: "exact", head: true }).eq("dihantar_oleh", c.authId).gte("dicipta", hari(0) + "T00:00:00+08:00");
+  if ((count ?? 0) >= 10) throw new Ralat("Had 10 mesej sehari telah dicapai.", 429);
+  const { data: pj } = await c.db.from("penjaga_murid").select("nama_penjaga,hubungan").eq("penjaga_auth", c.authId).eq("murid_id", m.id).maybeSingle();
+  await c.db.from("notis").insert({ sekolah_id: m.sekolah_id, murid_id: m.id, untuk: "GURU", tajuk: `Mesej daripada ${pj?.hubungan ?? "ibu bapa"} (${String(pj?.nama_penjaga ?? "").slice(0, 60)})`.slice(0, 150), mesej, dihantar_oleh: c.authId });
+  return { ok: true };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ralat: "Kaedah tidak dibenarkan" }, 405);
@@ -239,13 +364,16 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({})) as R;
     const c = await konteks(req);
     const t = String(b.tindakan ?? "");
-    if (["motivasi", "jana_kuiz", "cadang_intervensi"].includes(t) && !llmSedia()) throw new Ralat("Perkhidmatan AI belum dikonfigurasi.", 503);
+    if (["motivasi", "jana_kuiz", "cadang_intervensi", "ringkasan_kelas", "ringkasan_ibubapa"].includes(t) && !llmSedia()) throw new Ralat("Perkhidmatan AI belum dikonfigurasi.", 503);
     if (t === "cadang_buku") return json(await cadangBuku(c, b));
     if (t === "motivasi") return json(await motivasi(c));
     if (t === "jana_kuiz") return json(await janaKuiz(c, b));
     if (t === "jawab_kuiz") return json(await jawabKuiz(c, b));
     if (t === "cadang_intervensi") return json(await cadangIntervensi(c, b));
     if (t === "lapor") return json(await lapor(c, b));
+    if (t === "ringkasan_kelas") return json(await ringkasanKelas(c, b));
+    if (t === "ringkasan_ibubapa") return json(await ringkasanIbuBapa(c, b));
+    if (t === "mesej_guru") return json(await mesejGuru(c, b));
     return json({ ralat: "Tindakan tidak dikenali." }, 400);
   } catch (e) {
     const r = e instanceof Ralat ? e : new Ralat((e as Error).message, 500);
