@@ -139,10 +139,13 @@ Lima tema boleh dipilih di halaman log masuk, ikon palet di bar atas, atau Tetap
 - Dilindungi oleh secret `CRON_SECRET`; PGB/Pentadbir juga boleh menjalankannya secara manual: *Pusat Kawalan Agentic AI → PANTAU AI → Imbasan Pelayan (pg_cron)*.
 - E-mel dihantar melalui Gmail (`GMAIL_USER`, `GMAIL_APP_PASSWORD` sebagai Supabase secrets) — modul `supabase/functions/_shared/emel.ts`.
 
-## AI-LIBTRACK 2.0 — Ekosistem Bacaan (sedang dibangunkan)
-Peranan baharu: **Guru Kelas**, **Murid** dan **Ibu Bapa**. Modul ini hanya tersedia dalam Mod Dalam Talian, dan semua data murid ialah **data rekaan** (prototaip).
-- Murid log masuk dengan **kod kelas + nombor + PIN**. Demo: `4AMANAH`, nombor 1–6, PIN `123456`.
-- Ibu bapa mendaftar dengan **kod jemputan** guru. Guru mesti mengesahkan permohonan sebelum data anak dipaparkan.
-- Kawalan akses dikuatkuasakan di pangkalan data (Row Level Security).
-- Pelan, matriks kebenaran dan keputusan ujian: `dokumen/PELAN-AI-LIBTRACK-2.0.md` (fail tempatan; folder `dokumen` tidak dimuat naik ke GitHub).
+## AI-LIBTRACK 2.0 — Ekosistem Bacaan Kolaboratif
+Peranan baharu: **Guru Kelas**, **Murid** dan **Ibu Bapa**, dengan 10 komponen AI (RECOMMEND, MOTIVATE, QUIZ, TRACK, TEACHER, PARENT, RESEARCH, serta PANTAU, URUS, STRATEGI sedia ada), Laluan Intervensi 10 langkah dan Modul Penyelidikan.
 
+- Modul ini tersedia dalam Mod Dalam Talian sahaja. Semua data murid ialah **data rekaan** (prototaip).
+- Murid log masuk dengan **kod kelas + nombor + PIN**. Demo: `4AMANAH`, nombor 1–6, PIN `123456`.
+- Akaun demo lain: `guru@demo.ailibtrack.my`, `ibubapa@demo.ailibtrack.my` (kata laluan `Demo@123`).
+- Kawalan akses dikuatkuasakan di pangkalan data (Row Level Security).
+- Diuji untuk keselamatan, kebolehcapaian WCAG 2.2 AA dan prestasi (Fasa 7).
+
+📚 **Dokumentasi penuh:** [`docs/`](docs/README.md) · [Manual Pengguna](docs/manual-pengguna.md) · [AI Bertanggungjawab](docs/ai-bertanggungjawab.md) · [Teknikal](docs/seni-bina-teknikal.md) · [API](docs/rujukan-api.md) · [Pemasangan](docs/pemasangan.md) · [Log Perubahan](CHANGELOG.md)
