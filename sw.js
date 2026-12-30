@@ -1,11 +1,11 @@
 /* AI-LIBTRACK — service worker: membolehkan aplikasi dibuka tanpa internet.
    Fail aplikasi: rangkaian dahulu (versi terkini), salinan simpanan jika luar talian.
    Pustaka CDN berversi & fon: simpanan dahulu. Permintaan Supabase (data, AI, e-mel) tidak pernah disimpan. */
-const CACHE = 'ailibtrack-v20261231d';
+const CACHE = 'ailibtrack-v20261231e';
 const APP = [
   './', 'index.html', 'css/app.css',
   'js/config.js', 'js/util.js', 'js/db.js', 'js/awan.js', 'js/seed.js', 'js/auth.js', 'js/agents.js', 'js/ai.js',
-  'js/reports.js', 'js/pages1.js', 'js/pages2.js', 'js/pages3.js', 'js/ekosistem.js', 'js/ekosistem-ai.js', 'js/app.js',
+  'js/reports.js', 'js/pages1.js', 'js/pages2.js', 'js/pages3.js', 'js/ekosistem.js', 'js/ekosistem-ai.js', 'js/penyelidikan.js', 'js/app.js',
 ];
 const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',

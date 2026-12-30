@@ -35,6 +35,7 @@ const NAV_KUMP = [
   { tajuk: 'Ekosistem Bacaan', ikon: 'users-round', item: [
     ['ekosistem-pemuka', 'Papan Pemuka Ekosistem', 'layout-dashboard'],
     ['ekosistem', 'Kelas dan Murid', 'users-round'],
+    ['penyelidikan', 'Modul Penyelidikan', 'flask-conical'],
   ] },
 ];
 const NAV = NAV_KUMP.flatMap(g => g.item);
