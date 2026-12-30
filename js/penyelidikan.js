@@ -59,7 +59,7 @@ const Kajian = {
     const ya = (b, t = 'Ya') => b ? badge(t, 'ok') : '—';
     return `<p><a href="#/penyelidikan">${ic('arrow-left')} Senarai kajian</a></p>` +
       (kj.demo ? `<div class="card"><p class="note">${ic('info')} Kajian ini menggunakan <b>DATA REKAAN</b> untuk demonstrasi. Jangan laporkan sebagai dapatan.</p></div>` : '') +
-      kad(esc(kj.tajuk), `<p>${esc(kj.objektif || '')}</p><p class="small">Reka bentuk: <b>${esc(REKA_BENTUK[kj.reka_bentuk])}</b> · Instrumen: ${esc(kj.instrumen_kajian.nama)} v${esc(kj.instrumen_kajian.versi)} · Kelas: ${esc(kj.kajian_kelas.map(x => `${x.kelas?.nama} (${x.kumpulan})`).join(', '))} · Kelulusan etika: ${esc(kj.kelulusan_etika || 'belum direkod')}</p>
+      kad(kj.tajuk, `<p>${esc(kj.objektif || '')}</p><p class="small">Reka bentuk: <b>${esc(REKA_BENTUK[kj.reka_bentuk])}</b> · Instrumen: ${esc(kj.instrumen_kajian.nama)} v${esc(kj.instrumen_kajian.versi)} · Kelas: ${esc(kj.kajian_kelas.map(x => `${x.kelas?.nama} (${x.kumpulan})`).join(', '))} · Kelulusan etika: ${esc(kj.kelulusan_etika || 'belum direkod')}</p>
         <ol class="eko-fasa">${STATUS_KAJIAN.map((s, n) => `<li class="${n < i ? 'ok' : n === i ? 'kini' : ''}"><b>${esc(s)}</b><small>${esc(TERANG_STATUS[s])}</small></li>`).join('')}</ol>
         <div class="row">${i > 0 ? btn('← ' + STATUS_KAJIAN[i - 1], `Kajian.tukarStatus('${id}','${STATUS_KAJIAN[i - 1]}')`, 'sm ghost') : ''}${i < STATUS_KAJIAN.length - 1 ? btn(STATUS_KAJIAN[i + 1] + ' →', `Kajian.tukarStatus('${id}','${STATUS_KAJIAN[i + 1]}')`, 'sm primary') : ''}</div>`, '', 'flask-conical') +
       kad('Peserta & Keizinan', `<div class="stats s3">${Eko.kadStat(`${P.filter(p => p.layak).length}/${P.length}`, 'Murid layak', 'user-check')}${Eko.kadStat(P.filter(p => p.pra).length, 'Respons pra', 'clipboard-list')}${Eko.kadStat(P.filter(p => p.pasca).length, 'Respons pasca', 'clipboard-check')}</div>` +
@@ -107,7 +107,7 @@ const Kajian = {
         const nama = `kajian_${id.slice(0, 8)}_${hariLalu(0)}`;
         const kamus = [['kod', 'item', 'dimensi', 'terbalik'], ...j.kamus.item.map(i => [i.kod, i.teks, i.dimensi, i.terbalik ? 'ya' : 'tidak']), [], ['skala'], ...j.kamus.skala.map(s => [s.nilai, s.label]), [], ['nota'], ...j.nota.map(n => [n])];
         if (format === 'xlsx') {
-          if (!window.XLSX) throw new Error('Pustaka Excel tidak dapat dimuatkan.');
+          await Pustaka.excel();
           const wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([j.kolum, ...j.baris]), 'Data');
           XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(kamus), 'Kamus');

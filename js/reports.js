@@ -116,7 +116,8 @@ const Laporan = {
     return [['Sekolah', L.sekolah], ['Tarikh penjanaan', fmtMasa(L.tarikh_jana)], ['Dijana oleh', L.oleh], ['Sumber data', L.sumber], ['Status pengesahan', L.status], ...(L.demo ? [['Nota', 'Data Demonstrasi']] : [])];
   },
 
-  pdf(L) {
+  async pdf(L) {
+    await Pustaka.pdf();
     if (!window.jspdf) throw new Error('Pustaka PDF tidak dapat dimuatkan (semak sambungan internet).');
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
     const W = doc.internal.pageSize.getWidth();
@@ -139,7 +140,8 @@ const Laporan = {
     Audit.log('Eksport PDF', L.tajuk);
   },
 
-  excel(L) {
+  async excel(L) {
+    await Pustaka.excel();
     if (!window.XLSX) throw new Error('Pustaka Excel tidak dapat dimuatkan (semak sambungan internet).');
     const aoa = [['AI-LIBTRACK'], [L.tajuk], ...this.meta(L), [], ...L.ringkasan.map(r => [r]), [], L.kolum, ...L.baris];
     const ws = XLSX.utils.aoa_to_sheet(aoa);

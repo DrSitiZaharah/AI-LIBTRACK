@@ -12,11 +12,17 @@ function stat(label, nilai, ikon, t = 'navy', sub = '', href = '') {
   return `<${href ? `a href="${href}"` : 'div'} class="stat s-${t}"><div class="stat-ic">${ic(ikon)}</div><div><div class="stat-v">${nilai}</div><div class="stat-l">${esc(label)}</div>${sub ? `<div class="stat-s">${sub}</div>` : ''}</div></${href ? 'a' : 'div'}>`;
 }
 function jadual(kolum, baris, kosong = 'Tiada rekod.') {
-  return `<div class="tbl-wrap"><table class="tbl"><thead><tr>${kolum.map(k => `<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${baris.length ? baris.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${kolum.length}" class="empty">${esc(kosong)}</td></tr>`}</tbody></table></div>`;
+  return `<div class="tbl-wrap" tabindex="0" role="region" aria-label="${esc(kolum.filter(Boolean).slice(0, 3).join(', '))} (jadual)"><table class="tbl"><thead><tr>${kolum.map(k => `<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${baris.length ? baris.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${kolum.length}" class="empty">${esc(kosong)}</td></tr>`}</tbody></table></div>`;
 }
 function kad(tajuk, isi, aksi = '', ikon = '') { return `<section class="card"><div class="card-h"><h2>${ikon ? ic(ikon) : ''}${esc(tajuk)}</h2><div>${aksi}</div></div>${isi}</section>`; }
 function tabs(senarai, aktif, fn) { return `<div class="tabs" role="tablist">${senarai.map(([k, l]) => `<button role="tab" class="tab ${k === aktif ? 'on' : ''}" aria-selected="${k === aktif}" onclick="${fn}('${k}')">${esc(l)}</button>`).join('')}</div>`; }
-function btn(label, onclick, kelas = '', ikon = '') { return `<button class="btn ${kelas}" onclick="${onclick}">${ikon ? ic(ikon) : ''}${label}</button>`; }
+const LABEL_IKON = { 'trash-2': 'Padam', eye: 'Lihat', history: 'Sejarah', pencil: 'Sunting', plus: 'Tambah', 'chevron-left': 'Sebelumnya', 'chevron-right': 'Seterusnya', x: 'Tutup', download: 'Muat turun', 'refresh-cw': 'Muat semula', send: 'Hantar', check: 'Sahkan' };
+/** Butang ikon sahaja diberi aria-label (WCAG 4.1.2). */
+function btn(label, onclick, kelas = '', ikon = '') {
+  const teks = String(label).replace(/<[^>]*>/g, '').trim(), ik = (String(label).match(/data-lucide="([^"]+)"/) || [])[1];
+  const aria = !teks && ik ? ` aria-label="${esc(LABEL_IKON[ik] || ik)}" title="${esc(LABEL_IKON[ik] || ik)}"` : '';
+  return `<button class="btn ${kelas}" onclick="${onclick}"${aria}>${ikon ? ic(ikon) : ''}${label}</button>`;
+}
 function lewatBadge(t) { const d = Tugas.lewat(t); return d ? badge(`Lewat ${d} hari`, 'err') : (Tugas.aktif(t) && Tugas.baki(t) <= 3 && Tugas.baki(t) >= 0 ? badge(Tugas.baki(t) === 0 ? 'Hari ini' : `${Tugas.baki(t)} hari lagi`, 'warn') : '—'); }
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function senaraiLog(rows) {

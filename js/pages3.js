@@ -409,7 +409,7 @@ const Bahan = {
       butang: [{ label: 'Simpan', kelas: 'primary', onClick: (c, el) => { Auth.perlu('kpi.konfig'); const d = UI.data(el); Object.keys(d).forEach(k => { if (d[k] == null) delete d[k]; }); Config.set({ peruntukan: d }); Audit.log('Peruntukan perolehan', JSON.stringify(d)); c(); App.route(); } }] });
   },
   eksport(tajuk, sumber, ringkasan, kolum, baris) {
-    Laporan.pdf({ jenis: 'modul', tajuk, sekolah: (DB.raw('sekolah').find(s => s.id === Auth.sekolahId()) || {}).nama, tarikh_jana: new Date().toISOString(), oleh: Auth.user.nama, sumber, status: 'Dokumen dalaman', demo: Config.demo(), ringkasan, kolum, baris });
+    Laporan.pdf({ jenis: 'modul', tajuk, sekolah: (DB.raw('sekolah').find(s => s.id === Auth.sekolahId()) || {}).nama, tarikh_jana: new Date().toISOString(), oleh: Auth.user.nama, sumber, status: 'Dokumen dalaman', demo: Config.demo(), ringkasan, kolum, baris }).catch(e => UI.toast(e.message, 'err'));
   },
   pdfDeskripsi() {
     const D = DB.q('deskripsi_tugas');

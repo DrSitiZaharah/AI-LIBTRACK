@@ -171,6 +171,7 @@ const App = {
     const sek = DB.raw('sekolah').find(s => s.id === u.sekolah_id);
     document.getElementById('app').innerHTML = `
     <div class="shell">
+      <a class="skip-link" href="javascript:void(0)" onclick="document.getElementById('view').focus()">Langkau ke kandungan utama</a>
       <header class="topbar">
         <button class="icon-btn menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">${ic('menu')}</button>
         <a class="brand" href="#/papan-pemuka">${LOGO}<span>AI-LIBTRACK</span></a>

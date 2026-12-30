@@ -405,8 +405,8 @@ Pages['laporan'] = {
 };
 const LaporanUI = {
   jana(j) { if (!Auth.can('laporan.jana')) return UI.toast('Anda tidak mempunyai kebenaran menjana laporan.', 'err'); LAPORAN_SEMASA = Laporan.jana(j); App.route(); },
-  pdf() { try { Laporan.pdf(LAPORAN_SEMASA); } catch (e) { UI.toast(e.message, 'err'); } },
-  excel() { try { Laporan.excel(LAPORAN_SEMASA); } catch (e) { UI.toast(e.message, 'err'); } },
+  async pdf() { try { await Laporan.pdf(LAPORAN_SEMASA); } catch (e) { UI.toast(e.message, 'err'); } },
+  async excel() { try { await Laporan.excel(LAPORAN_SEMASA); } catch (e) { UI.toast(e.message, 'err'); } },
   lulus() { try { Laporan.lulus(LAPORAN_SEMASA); UI.toast('Laporan diluluskan.'); App.route(); } catch (e) { UI.toast(e.message, 'err'); } },
 };
 

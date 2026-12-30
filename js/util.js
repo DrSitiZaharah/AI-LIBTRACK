@@ -25,6 +25,22 @@ function fmtMasa(s) { if (!s) return '—'; const d = new Date(s); if (isNaN(d))
 function fmtBulan(ym) { if (!ym) return '—'; const [y, m] = ym.split('-'); return `${BULAN[+m - 1]} ${y}`; }
 function tarikhPenuh() { const d = new Date(); return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`; }
 function pct(a, b) { return b ? Math.round((a / b) * 1000) / 10 : 0; }
+/** Prestasi: pustaka eksport (PDF ~100 KB, Excel ~200 KB) dimuat hanya apabila diperlukan. */
+const Pustaka = {
+  _janji: {},
+  skrip(url) {
+    return this._janji[url] ??= new Promise((ok, ng) => {
+      const s = document.createElement('script'); s.src = url; s.async = true;
+      s.onload = ok; s.onerror = () => { delete this._janji[url]; ng(new Error('Pustaka tidak dapat dimuatkan (semak sambungan internet).')); };
+      document.head.appendChild(s);
+    });
+  },
+  async excel() { if (!window.XLSX) await this.skrip('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'); },
+  async pdf() {
+    if (!window.jspdf) await this.skrip('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    if (!window.jspdf?.jsPDF?.API?.autoTable) await this.skrip('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+  },
+};
 function ic(n, cls = '') { return `<i data-lucide="${n}" class="ic ${cls}"></i>`; }
 function sembunyiTel(t) { t = String(t || ''); return t.length > 6 ? t.slice(0, 5) + '****' + t.slice(-3) : t; }
 function sembunyiEmel(e) { e = String(e || ''); const [a, b] = e.split('@'); return b ? a.slice(0, 2) + '***@' + b : e; }
@@ -67,7 +83,17 @@ const UI = {
       <div class="modal-f">${butang.map((b, i) => `<button class="btn ${b.kelas || ''}" data-b="${i}">${b.label}</button>`).join('')}<button class="btn ghost" data-x>Tutup</button></div>
     </div>`;
     root.appendChild(wrap);
-    const close = () => wrap.remove();
+    // Kebolehcapaian (WCAG 2.1.2, 2.4.3): Escape menutup, fokus kekal dalam dialog, fokus kembali kepada pembuka
+    const pembuka = document.activeElement;
+    const close = () => { wrap.remove(); if (pembuka && document.contains(pembuka)) pembuka.focus(); };
+    wrap.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      const F = [...wrap.querySelectorAll('button,a[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null);
+      if (!F.length) return;
+      if (e.shiftKey && document.activeElement === F[0]) { e.preventDefault(); F[F.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === F[F.length - 1]) { e.preventDefault(); F[0].focus(); }
+    });
     wrap.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
     wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); });
     butang.forEach((b, i) => {
@@ -77,7 +103,7 @@ const UI = {
       };
     });
     UI.icons();
-    const f = wrap.querySelector('input,select,textarea');
+    const f = wrap.querySelector('input,select,textarea') || wrap.querySelector('.modal-f .btn') || wrap.querySelector('[data-x]');
     if (f) setTimeout(() => f.focus(), 50);
     return { close, el: wrap.querySelector('.modal') };
   },

@@ -48,6 +48,7 @@ const Eko = {
     const nav = this.NAV[u.peranan];
     document.getElementById('app').innerHTML = `
     <div class="shell">
+      <a class="skip-link" href="javascript:void(0)" onclick="document.getElementById('view').focus()">Langkau ke kandungan utama</a>
       <header class="topbar">
         <button class="icon-btn menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">${ic('menu')}</button>
         <a class="brand" href="#/${nav[0][0]}">${LOGO}<span>AI-LIBTRACK</span></a>

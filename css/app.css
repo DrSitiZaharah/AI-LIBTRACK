@@ -37,7 +37,10 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-a { color: var(--teal); text-decoration: none; } a:hover { text-decoration: underline; }
+/* Warna teks teal yang mencapai kontras ≥ 4.5:1 (WCAG 1.4.3) */
+:root, [data-palet] { --teal-tx: color-mix(in srgb, var(--teal) 78%, #000); }
+[data-theme="dark"] { --teal-tx: var(--teal-2); }
+a { color: var(--teal-tx); text-decoration: none; } a:hover { text-decoration: underline; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.25; }
 h4 { margin: 18px 0 8px; display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
 code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; background: var(--neutral-bg); padding: 1px 6px; border-radius: 5px; }
@@ -49,7 +52,8 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; backgr
 /* Butang */
 .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 14px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; transition: .15s; white-space: nowrap; }
 .btn:hover { border-color: var(--teal); text-decoration: none; transform: translateY(-1px); }
-.btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; } [data-theme="dark"] .btn.primary { color: #062a26; }
+.btn.primary { background: color-mix(in srgb, var(--teal) 80%, #000); border-color: color-mix(in srgb, var(--teal) 80%, #000); color: #fff; } /* kontras ≥ 4.5:1 (WCAG 1.4.3) */
+[data-theme="dark"] .btn.primary { background: var(--teal); border-color: var(--teal); color: #062a26; }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.gold { background: var(--gold); border-color: var(--gold); color: #1c1503; }
 .btn.danger { background: var(--err); border-color: var(--err); color: #fff; }
@@ -89,7 +93,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; backgr
 .sidebar { background: var(--side); color: var(--side-tx); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 64px; height: calc(100vh - 64px); overflow-y: auto; }
 .sidebar a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: var(--side-tx); font-weight: 500; font-size: 13.5px; transition: .15s; }
 .sidebar a:hover { background: rgba(255,255,255,.07); color: #fff; text-decoration: none; }
-.nav-h { margin: 14px 10px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--side-tx); opacity: .62; }
+.nav-h { margin: 14px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--side-tx); background: var(--side); } /* tanpa opacity: kontras penuh (WCAG 1.4.3) */
 .sidebar a.on { background: linear-gradient(90deg, rgba(20,184,166,.28), rgba(20,184,166,.08)); color: #fff; box-shadow: inset 3px 0 0 var(--gold); }
 .side-foot { margin-top: auto; padding: 12px; }
 .main { padding: 24px 28px 48px; min-width: 0; }
@@ -281,7 +285,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 .mod-sambung button b { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .mod-sambung button small { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
 .mod-sambung button.on { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 10%, var(--surface)); box-shadow: inset 0 0 0 1px var(--teal); }
-.mod-sambung button.on b { color: var(--teal); }
+.mod-sambung button.on b { color: var(--teal-tx); }
 .mod-ket { margin: 0; font-size: 12px; color: var(--muted); }
 .tema-pilih { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .tema-pilih button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 11px; line-height: 1.2; text-align: center; cursor: pointer; }
@@ -356,15 +360,16 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 
 /* ===== AI-LIBTRACK 2.0 — Ekosistem Bacaan ===== */
 .eko-masuk { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
-.eko-masuk a { font-size: 13px; display: inline-flex; gap: 6px; align-items: center; color: var(--teal); font-weight: 600; }
+.eko-masuk a { font-size: 13px; display: inline-flex; gap: 6px; align-items: center; color: var(--teal-tx); font-weight: 600; }
 .eko-galakan { border-left: 4px solid var(--gold); }
 .eko-galakan p { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
 .eko-mt { margin-bottom: 14px; }
 .eko-mt .bar { height: 10px; background: var(--surface-2, #e2e8f0); border-radius: 99px; overflow: hidden; margin: 6px 0 2px; }
 .eko-mt .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--gold)); border-radius: 99px; }
 .eko-lencana { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
-.eko-lencana > div { text-align: center; padding: 10px 6px; border: 1px dashed var(--border); border-radius: 12px; opacity: .55; display: grid; gap: 2px; }
-.eko-lencana > div.ok { opacity: 1; border: 1px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.eko-lencana > div { text-align: center; padding: 10px 6px; border: 1px dashed var(--border); border-radius: 12px; display: grid; gap: 2px; }
+.eko-lencana > div:not(.ok) span { filter: grayscale(1); opacity: .45; } /* teks kekal kontras penuh (WCAG 1.4.3) */
+.eko-lencana > div.ok { border: 1px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); }
 .eko-lencana span { font-size: 28px; line-height: 1.2; }
 .eko-lencana b { font-size: 12.5px; } .eko-lencana small { font-size: 11px; color: var(--muted); }
 .eko-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
@@ -419,3 +424,10 @@ body.eko-murid .btn { min-height: 44px; }
 .eko-fasa li.kini { border: 2px solid var(--teal); background: color-mix(in srgb, var(--teal) 8%, transparent); }
 .eko-skala { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 @media (max-width: 720px) { .eko-fasa { grid-template-columns: 1fr; } }
+
+/* Fasa 7 — kebolehcapaian WCAG 2.2 AA */
+p a, li a, td a, .note a, .small a { text-decoration: underline; text-underline-offset: 2px; } /* 1.4.1: pautan tidak bergantung pada warna sahaja */
+.tbl-wrap:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 1000; background: var(--navy); color: #fff; padding: 10px 14px; border-radius: 8px; font-weight: 700; }
+.skip-link:focus { top: 8px; }
+[data-theme="dark"] .dotc { color: #2a0a0a; } /* kontras lencana notifikasi dalam tema gelap */
