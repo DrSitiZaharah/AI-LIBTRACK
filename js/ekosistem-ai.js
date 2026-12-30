@@ -327,3 +327,122 @@ const EkoAI = {
     return h + await EkoAI.notisHTML(P.map(p => p.murid_id), 'IBUBAPA');
   };
 })();
+
+/* ==================== Fasa 5: Papan Pemuka Ekosistem (PGB/GPM) ==================== */
+const KOMPONEN_AI = [
+  ['PANTAU AI', 'Peraturan berjadual + notifikasi', 'Pemantauan tugasan & peringatan (sedia ada)', 'agen'],
+  ['URUS AI', 'Peraturan + LLM (draf)', 'Semakan laporan & draf pentadbiran (sedia ada)', 'agen'],
+  ['STRATEGI AI', 'LLM (cadangan; PGB meluluskan)', 'Cadangan strategi & intervensi pengurusan (sedia ada)', 'agen'],
+  ['RECOMMEND AI', 'Penapis peraturan + LLM', 'Cadangan buku murid', 'eko'],
+  ['MOTIVATE AI', 'LLM (cache harian)', 'Galakan & cadangan matlamat murid', 'eko'],
+  ['QUIZ AI', 'LLM; diskor di pelayan', 'Kuiz kefahaman', 'eko'],
+  ['TRACK AI', 'Peraturan automatik (tanpa LLM)', 'Status matlamat, notis & amaran trend', 'eko'],
+  ['TEACHER AI', 'Peraturan + LLM', 'Analitik kelas & cadangan intervensi guru', 'eko'],
+  ['PARENT AI', 'Data sebenar + LLM', 'Ringkasan mingguan ibu bapa', 'eko'],
+  ['RESEARCH AI', 'Agregat + LLM (deskriptif)', 'Analisis penyelidikan sekolah', 'eko'],
+];
+const LABEL_AMARAN = { senyap: ['Tiada bacaan', 'warn'], menurun: ['Menurun', 'warn'], kefahaman: ['Kefahaman', 'info'], meningkat: ['Meningkat', 'ok'] };
+
+Pages['ekosistem-pemuka'] = {
+  render() {
+    if (!Awan.aktif) return kepala('Papan Pemuka Ekosistem', '') + '<div class="card"><p class="note">Hanya tersedia dalam <b>Mod Dalam Talian</b>.</p></div>';
+    if (!['PGB', 'GPM'].includes(Auth.user.peranan)) return kepala('Papan Pemuka Ekosistem', '') + '<div class="card"><p class="note">Papan pemuka ini untuk Pengetua/Guru Besar dan GPM sahaja. Pentadbir sistem tidak melihat data bacaan murid (prinsip data minimum).</p></div>';
+    return kepala('Papan Pemuka Ekosistem', 'Gambaran sekolah: bacaan, sokongan, komponen AI dan penggunaan AI', btn('Jalankan TRACK AI', 'EkoPemuka.jejak()', 'primary', 'radar')) + '<div id="eko-pemuka"><p class="muted">Memuatkan…</p></div>';
+  },
+  async after() {
+    const el = document.getElementById('eko-pemuka');
+    if (el) try { el.innerHTML = await EkoPemuka.html(); UI.icons(); } catch (e) { console.error(e); el.innerHTML = `<div class="card"><p class="err">${esc(e.message)}</p></div>`; }
+  },
+};
+
+const EkoPemuka = {
+  tetapan() { const t = Config.get().ai_eko || {}; return { aktif: t.aktif !== false, had_pengguna: +t.had_pengguna || 30, had_sekolah: +t.had_sekolah || 1000 }; },
+  async html() {
+    const sb = Awan.sb, d30 = new Date(Date.now() - 30 * 864e5).toISOString(), hariIni = hariLalu(0);
+    const [K, M, P, KZ, IV, A] = await Promise.all([
+      sbq(sb.from('kelas').select('id,nama').order('nama')),
+      sbq(sb.from('murid').select('id,nama_paparan,kelas_id,demo').eq('aktif', true)),
+      sbq(sb.from('penjaga_murid').select('murid_id').eq('status', 'Disahkan')),
+      sbq(sb.from('kuiz').select('murid_id,skor,bil_soalan,dijawab_pada').eq('status', 'Dijawab')),
+      sbq(sb.from('intervensi_bacaan').select('murid_id,status')),
+      sbq(sb.from('cadangan_ai').select('id,komponen,status,model,dicipta,murid_id,output,laporan').gte('dicipta', d30).order('dicipta', { ascending: false }).limit(2000)),
+    ]);
+    const R = await Eko.bacaan(M.map(m => m.id));
+    const s = Eko.ringkas(R);
+    const membaca = new Set(R.map(r => r.murid_id));
+    const kef = L => L.length ? Math.round(L.reduce((a, k) => a + k.skor / k.bil_soalan * 100, 0) / L.length) + '%' : '—';
+    const ivAktif = IV.filter(v => ['Diluluskan', 'Dilaksanakan'].includes(v.status));
+    const nm = id => esc(M.find(m => m.id === id)?.nama_paparan || '—');
+    const semuaDemo = M.length && M.every(m => m.demo);
+    // 1. Ringkasan sekolah
+    let h = (semuaDemo ? `<div class="card"><p class="note">${ic('info')} Semua murid dalam ekosistem ialah <b>data rekaan (prototaip)</b>. Angka di bawah untuk demonstrasi sahaja — bukan dapatan sebenar.</p></div>` : '') +
+      `<div class="stats">${Eko.kadStat(M.length, 'Murid aktif', 'users')}${Eko.kadStat(`${membaca.size}/${M.length}`, 'Murid membaca (14 hari)', 'book-open')}${Eko.kadStat(s.minit, 'Minit membaca (14 hari)', 'timer')}${Eko.kadStat(kef(KZ), 'Purata kefahaman kuiz', 'brain')}</div>
+       <div class="stats">${Eko.kadStat(K.length, 'Kelas', 'school', 'navy')}${Eko.kadStat(new Set(P.map(p => p.murid_id)).size, 'Murid dengan ibu bapa disahkan', 'heart', 'navy')}${Eko.kadStat(ivAktif.length, 'Intervensi aktif', 'route', 'navy')}${Eko.kadStat(KZ.length, 'Kuiz dijawab (semua)', 'circle-help', 'navy')}</div>`;
+    // 2. Mengikut kelas
+    h += kad('Mengikut Kelas (14 hari)', jadual(['Kelas', 'Murid', 'Membaca', 'Minit', 'Kefahaman kuiz', 'Intervensi aktif', 'Ibu bapa disahkan'], K.map(k => {
+      const ids = new Set(M.filter(m => m.kelas_id === k.id).map(m => m.id)), Rk = R.filter(r => ids.has(r.murid_id));
+      return [esc(k.nama), ids.size, `${new Set(Rk.map(r => r.murid_id)).size}/${ids.size}`, Rk.reduce((a, r) => a + (r.minit || 0), 0), kef(KZ.filter(x => ids.has(x.murid_id))), ivAktif.filter(v => ids.has(v.murid_id)).length, new Set(P.filter(p => ids.has(p.murid_id)).map(p => p.murid_id)).size];
+    }), 'Belum ada kelas.'), '', 'school');
+    // 3. TRACK AI
+    const T = A.filter(a => a.komponen === 'TRACK AI' && a.dicipta >= new Date(Date.now() - 7 * 864e5).toISOString());
+    const logT = DB.q('aktiviti_agen', x => x.agen === 'TRACK AI').sort((a, z) => z.masa > a.masa ? 1 : -1)[0];
+    h += kad('TRACK AI — Amaran & Maklumat (7 hari)', `<p class="small muted">${ic('info')} TRACK AI ialah pemantauan <b>berasaskan peraturan</b> (tanpa LLM). Ia berjalan setiap pagi bersama PANTAU AI, mengemas kini status matlamat, menghantar notis galakan kepada murid/ibu bapa dan memberi amaran kepada guru. ${logT ? `Larian terakhir: ${fmtMasaPendek(logT.masa)} — ${esc(logT.keputusan)}` : 'Belum pernah dijalankan.'}</p>` +
+      jadual(['Tarikh', 'Murid', 'Jenis', 'Butiran'], T.map(a => [fmtMasaPendek(a.dicipta), nm(a.murid_id), badge(...(LABEL_AMARAN[a.output.jenis] || [a.output.jenis, 'neutral'])), esc(a.output.mesej)]), 'Tiada amaran dalam 7 hari.') +
+      `<details class="small"><summary>Peraturan TRACK AI</summary><ul class="bul">${['Matlamat tercapai → status Tercapai + notis tahniah (murid & ibu bapa)', 'Matlamat tamat tempoh → status Tamat + galakan menetapkan matlamat baharu', 'Tiada bacaan 7–13 hari → amaran guru', 'Minit 7 hari ≤ 50% minggu sebelumnya (≥ 30 minit) → amaran guru', 'Dua kuiz terakhir < 50% → amaran guru', 'Minit meningkat ≥ 1.5× (≥ 60 minit) → maklumat positif', 'Amaran sama tidak diulang dalam 7 hari'].map(x => `<li>${x}</li>`).join('')}</ul></details>`, '', 'radar');
+    // 4. Komponen AI & penggunaan
+    const ag = DB.q('aktiviti_agen', x => x.masa >= d30);
+    const guna = n => KOMPONEN_AI.find(k => k[0] === n)[3] === 'agen' ? ag.filter(x => x.agen === n).length : A.filter(a => a.komponen === n).length;
+    h += kad('10 Komponen AI — Status & Penggunaan (30 hari)', jadual(['Komponen', 'Jenis sebenar', 'Fungsi', 'Penggunaan 30 hari', 'Dilaporkan'], KOMPONEN_AI.map(([n, j, f, src]) => [`<b>${esc(n)}</b>`, esc(j), esc(f), src === 'agen' ? `${guna(n)} tindakan` : `${guna(n)} output`, src === 'agen' ? '—' : (A.filter(a => a.komponen === n && a.status === 'Dilaporkan').length || '0')])) +
+      '<p class="small muted">"Jenis sebenar" menerangkan cara setiap komponen berfungsi dengan jujur — bukan semua komponen ialah ejen AI autonomi. Keputusan pendidikan dan pengurusan dibuat oleh manusia.</p>', '', 'cpu');
+    // 5. Kawalan penggunaan AI
+    const t = this.tetapan();
+    const llm = A.filter(a => a.komponen !== 'TRACK AI');
+    const kini = llm.filter(a => new Date(a.dicipta).toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }) === hariIni).length;
+    const jatuh = A.filter(a => a.komponen === 'RECOMMEND AI' && !a.model).length;
+    const lapor = A.filter(a => a.status === 'Dilaporkan');
+    const model = [...new Set(llm.map(a => a.model).filter(Boolean))];
+    h += kad('Pemantauan & Kawalan Penggunaan AI', `<div class="stats s3">${Eko.kadStat(`${kini} / ${t.had_sekolah}`, 'Permintaan AI hari ini / had sekolah', 'gauge', kini > t.had_sekolah * .8 ? 'warn' : 'ok')}${Eko.kadStat(llm.length, 'Output AI (30 hari)', 'sparkles')}${Eko.kadStat(lapor.length, 'Dilaporkan (30 hari)', 'flag', lapor.length ? 'warn' : 'ok')}</div>
+      <p class="small">Model digunakan: ${model.map(esc).join(', ') || '—'} · Cadangan buku jatuh balik kepada peraturan (AI tidak tersedia): ${jatuh}</p>
+      ${lapor.length ? `<h4>Output dilaporkan</h4>${jadual(['Tarikh', 'Komponen', 'Murid', 'Laporan', 'Status'], lapor.slice(0, 15).map(a => [fmtMasaPendek(a.dicipta), badge(a.komponen, 'info'), a.murid_id ? nm(a.murid_id) : 'Peringkat kelas/sekolah', esc(a.laporan || ''), `<select onchange="EkoAI.statusAI('${a.id}',this.value)" aria-label="Status">${UI.pilihan(['Baharu', 'Diterima', 'Ditolak', 'Dilaporkan', 'Diperbetulkan'], a.status)}</select>`]))}` : ''}
+      <h4>Tetapan</h4><div class="form" id="f-ai-eko"><label class="chk"><input type="checkbox" name="aktif" ${t.aktif ? 'checked' : ''}> Aktifkan ciri AI ekosistem bacaan (RECOMMEND, MOTIVATE, QUIZ, TEACHER, PARENT, RESEARCH)</label>
+        <div class="f2"><label>Had permintaan sehari bagi setiap pengguna<input type="number" name="had_pengguna" min="1" max="200" value="${t.had_pengguna}"></label><label>Had permintaan sehari bagi sekolah<input type="number" name="had_sekolah" min="10" max="20000" value="${t.had_sekolah}"></label></div>
+        ${btn('Simpan Tetapan AI', 'EkoPemuka.simpan()', 'primary', 'save')}</div>
+      <p class="small muted">Apabila dimatikan, TRACK AI (peraturan) dan semua data tetap berfungsi; hanya panggilan model bahasa dihentikan. Kunci API disimpan di pelayan sahaja.</p>`, '', 'gauge');
+    // 6. RESEARCH AI
+    h += kad('RESEARCH AI — Analisis Deskriptif Sekolah', `<div id="eko-research"><p class="small muted">Menganalisis data <b>agregat</b> (trend 8 minggu, saringan awal vs semula, kuiz, intervensi). Kumpulan kurang daripada 5 murid tidak dipaparkan. Analisis ini deskriptif — <b>tidak membuktikan sebab-akibat</b>. Eksport data penyelidikan tanpa nama akan disediakan dalam Fasa 6.</p>${btn('Jana Analisis RESEARCH AI', 'EkoPemuka.research()', 'primary', 'flask-conical')}</div>`, '', 'flask-conical');
+    return h;
+  },
+  async simpan() {
+    const d = UI.data(document.getElementById('f-ai-eko'));
+    const aktif = document.querySelector('#f-ai-eko [name=aktif]').checked;
+    Config.set({ ai_eko: { aktif, had_pengguna: Math.max(1, Math.min(200, +d.had_pengguna || 30)), had_sekolah: Math.max(10, Math.min(20000, +d.had_sekolah || 1000)) } });
+    Audit.log('Tetapan AI ekosistem dikemas kini', `aktif=${aktif}, had_pengguna=${d.had_pengguna}, had_sekolah=${d.had_sekolah}`);
+    UI.toast('Tetapan AI disimpan.');
+  },
+  async jejak() {
+    try {
+      UI.toast('TRACK AI sedang berjalan…');
+      const j = await EkoAI.ai({ tindakan: 'jalan_jejak' });
+      UI.toast(`TRACK AI: ${j.matlamat_tercapai} matlamat tercapai, ${j.matlamat_tamat} tamat tempoh, ${j.amaran} amaran baharu.`);
+      if (Awan.segerak) await Awan.segerak().catch(() => {});
+      App.route();
+    } catch (e) { UI.toast(e.message, 'err'); }
+  },
+  async research() {
+    const el = document.getElementById('eko-research');
+    el.innerHTML = `<p class="muted">${ic('loader')} RESEARCH AI sedang menganalisis data agregat…</p>`; UI.icons();
+    try {
+      const j = await EkoAI.ai({ tindakan: 'analisis_penyelidikan' });
+      const g = j.agregat, sp = g.saringan_berpasangan;
+      el.innerHTML = (j.data_rekaan ? `<p class="note">${ic('alert-triangle')} <b>DATA REKAAN (prototaip).</b> Analisis ini menunjukkan cara modul berfungsi sahaja dan tidak boleh digunakan sebagai bukti.</p>` : '') +
+        `<h4>Data agregat (dikira oleh sistem)</h4>${jadual(['Minggu', 'Tempoh', 'Sesi', 'Minit', 'Murid aktif'], g.trend_mingguan.map(w => [w.minggu, `${fmtT(w.dari)} – ${fmtT(w.hingga)}`, w.sesi, w.minit, w.murid_aktif]))}
+        <p class="small">Saringan berpasangan (awal vs semula): n = ${sp.n}${sp.nota ? ` — ${esc(sp.nota)}` : ` · perubahan purata minat ${sp.purata_perubahan_minat}, keyakinan ${sp.purata_perubahan_keyakinan}, kekerapan ${sp.purata_perubahan_kekerapan}/minggu`} · Kuiz: n = ${g.kuiz.n}${g.kuiz.purata_peratus != null ? `, purata ${g.kuiz.purata_peratus}%` : ' (n < 5)'} · Keizinan penyelidikan: ${g.keizinan_penyelidikan.setuju} setuju, ${g.keizinan_penyelidikan.tidak} tidak, ${g.keizinan_penyelidikan.tiada_rekod} tiada rekod</p>
+        <h4>Pemerhatian deskriptif (RESEARCH AI)</h4><ul class="bul">${j.dapatan.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        <h4>Batasan</h4><ul class="bul">${j.batasan.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        <h4>Cadangan reka bentuk kajian</h4><p>${esc(j.reka_bentuk_cadangan)}</p>
+        ${j.soalan_kajian.length ? `<h4>Soalan kajian yang boleh diuji</h4><ul class="bul">${j.soalan_kajian.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        ${EkoAI.labelAI('RESEARCH AI', j.model, j.id)}`;
+      UI.icons();
+    } catch (e) { el.innerHTML = `<p class="err">${esc(e.message)}</p>${btn('Cuba lagi', 'EkoPemuka.research()', 'sm')}`; }
+  },
+};

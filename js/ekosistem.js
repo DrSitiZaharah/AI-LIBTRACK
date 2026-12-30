@@ -10,7 +10,8 @@ const PERASAAN = ['', '😞', '🙁', '😐', '🙂', '😄'];
 const GENRE = ['Cerita Rakyat', 'Pengembaraan', 'Misteri', 'Sains', 'Angkasa', 'Haiwan', 'Sukan', 'Komik'];
 
 async function sbq(p) { const { data, error } = await p; if (error) throw new Error(error.message); return data; }
-const hariLalu = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+// Tarikh mengikut waktu Malaysia (UTC+8), selaras dengan pelayan
+const hariLalu = n => new Date(Date.now() + 8 * 36e5 - n * 864e5).toISOString().slice(0, 10);
 
 const Eko = {
   NAV: {
@@ -132,7 +133,7 @@ const Eko = {
       <div class="card eko-galakan" id="eko-galakan"><p>${esc(this.galakan(s, m.nama_paparan))}</p><small class="muted">Mesej galakan automatik (templat)</small></div>
       <div class="stats">${this.kadStat(s.sesi, 'Sesi membaca (14 hari)', 'book-open')}${this.kadStat(s.minit, 'Minit membaca (14 hari)', 'timer')}${this.kadStat(s.streak, 'Hari berturut-turut', 'flame')}${this.kadStat(jum.buku, 'Buku selesai (semua)', 'book-check')}</div>
       <div class="grid g2">
-        ${kad('Matlamat Saya', mt.length ? mt.map(g => { const capai = g.jenis === 'buku' ? jum.buku : g.jenis === 'minit' ? jum.minit : s.hari; const pct = Math.min(100, Math.round(capai / g.sasaran * 100)); return `<div class="eko-mt"><b>${g.sasaran} ${g.jenis === 'buku' ? 'buku' : g.jenis === 'minit' ? 'minit' : 'hari membaca'}</b> <small class="muted">sebelum ${fmtT(g.tamat)}</small><div class="bar"><span style="width:${pct}%"></span></div><small>${capai} / ${g.sasaran} (${pct}%)</small></div>`; }).join('') : `<p class="empty">Belum ada matlamat. ${btn('Tetapkan Matlamat', "location.hash='#/matlamat'", 'sm')}</p>`, '', 'target')}
+        ${kad('Matlamat Saya', mt.length ? mt.map(g => { const w = semua.filter(r => r.tarikh >= g.mula && r.tarikh <= g.tamat); const capai = g.jenis === 'buku' ? w.filter(r => r.selesai).length : g.jenis === 'minit' ? w.reduce((a, r) => a + (r.minit || 0), 0) : new Set(w.map(r => r.tarikh)).size; const pct = Math.min(100, Math.round(capai / g.sasaran * 100)); return `<div class="eko-mt"><b>${g.sasaran} ${g.jenis === 'buku' ? 'buku' : g.jenis === 'minit' ? 'minit' : 'hari membaca'}</b> <small class="muted">sebelum ${fmtT(g.tamat)}</small><div class="bar"><span style="width:${pct}%"></span></div><small>${capai} / ${g.sasaran} (${pct}%)</small></div>`; }).join('') : `<p class="empty">Belum ada matlamat. ${btn('Tetapkan Matlamat', "location.hash='#/matlamat'", 'sm')}</p>`, '', 'target')}
         ${kad('Lencana Pencapaian', `<div class="eko-lencana">${lc.map(([e, n, k, ok]) => `<div class="${ok ? 'ok' : ''}" title="${esc(k)}"><span>${e}</span><b>${esc(n)}</b><small>${ok ? 'Diperoleh!' : esc(k)}</small></div>`).join('')}</div><p class="small muted">Lencana diberi atas usaha anda sendiri — bukan pertandingan.</p>`, '', 'award')}
       </div>
       ${kad('Bacaan Terkini', this.senaraiBacaan(R.slice(0, 8)), '', 'history')}`;
@@ -216,6 +217,7 @@ const Eko = {
   async panelKelas(k) {
     const M = await sbq(this.sb().from('murid').select('id,no_murid,nama_paparan,tahap_bacaan,minat').eq('kelas_id', k.id).eq('aktif', true).order('no_murid'));
     const [R, KZ] = await Promise.all([this.bacaan(M.map(m => m.id)), M.length ? sbq(this.sb().from('kuiz').select('murid_id,skor,bil_soalan').in('murid_id', M.map(m => m.id)).eq('status', 'Dijawab')) : []]);
+    const TR = M.length ? await sbq(this.sb().from('cadangan_ai').select('murid_id,output,dicipta').eq('komponen', 'TRACK AI').in('murid_id', M.map(m => m.id)).gte('dicipta', new Date(Date.now() - 7 * 864e5).toISOString()).order('dicipta', { ascending: false })) : [];
     const kef = id => { const k = KZ.filter(x => x.murid_id === id); return k.length ? Math.round(k.reduce((a, x) => a + x.skor / x.bil_soalan * 100, 0) / k.length) + '%' : '—'; };
     const baris = M.map(m => ({ m, s: this.ringkas(R.filter(r => r.murid_id === m.id)) }));
     const perlu = baris.filter(b => b.s.senyap === null || b.s.senyap >= 7);
@@ -224,6 +226,7 @@ const Eko = {
       ${jadual(['No.', 'Murid', 'Tahap', 'Sesi', 'Minit', 'Buku selesai', 'Kefahaman kuiz', 'Bacaan terakhir', 'Status'], baris.map(({ m, s }) => [m.no_murid, esc(m.nama_paparan), esc(m.tahap_bacaan || '—'), s.sesi, s.minit, s.buku, kef(m.id), s.terakhir ? fmtT(s.terakhir) : '—',
         s.senyap === null || s.senyap >= 7 ? badge('Mungkin perlu galakan', 'warn') : s.senyap >= 4 ? badge('Pantau', 'info') : badge('Aktif membaca', 'ok')]))}
       <p class="small muted">"Mungkin perlu galakan" = tiada rekod bacaan dalam 7 hari (peraturan mudah, bukan label prestasi). Keputusan intervensi dibuat oleh guru.</p>
+      ${TR.length ? `<div class="eko-track"><b>${ic('radar')} TRACK AI (7 hari)</b>${TR.map(a => `<div>${badge(a.output.tahap === 'positif' ? 'Positif' : 'Perhatian', a.output.tahap === 'positif' ? 'ok' : 'warn')} <b>${esc(M.find(m => m.id === a.murid_id)?.nama_paparan || '')}</b> — ${esc(a.output.mesej)}</div>`).join('')}<small class="muted">Amaran berasaskan peraturan (bukan LLM).</small></div>` : ''}
       <div id="kelas-ai-${k.id}" class="eko-kelas-ai">${btn('Analitik Kelas TEACHER AI', `EkoAI.analitikKelas('${k.id}')`, 'primary', 'sparkles')} <small class="muted">Tafsiran corak bacaan kelas & cadangan sokongan (murid dihantar sebagai kod, tanpa nama).</small></div>`, '', 'users');
   },
   async panelUrus(k) {

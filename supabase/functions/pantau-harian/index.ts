@@ -6,6 +6,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { emelSah, hantarEmel, hariMY, sembunyiEmel } from "../_shared/emel.ts";
 import { hantarWhatsApp, sembunyiTel } from "../_shared/whatsapp.ts";
+import { jejakSekolah } from "../_shared/jejak.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -157,6 +158,8 @@ Deno.serve(async (req) => {
   const hasil = [];
   for (const s of sekolah) {
     try { hasil.push(await imbasSekolah(db, s, sebab)); } catch (e) { hasil.push({ sekolah_id: s, ralat: (e as Error).message }); }
+    // TRACK AI (Fasa 5) — berasingan supaya kegagalannya tidak menjejaskan PANTAU AI
+    try { hasil.push({ track: await jejakSekolah(db, s, sebab) }); } catch (e) { hasil.push({ sekolah_id: s, track_ralat: (e as Error).message }); }
   }
   return json({ tarikh: hariMY(), hasil });
 });

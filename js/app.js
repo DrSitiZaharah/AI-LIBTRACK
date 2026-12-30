@@ -33,6 +33,7 @@ const NAV_KUMP = [
     ['kelas-maklumat', 'Kelas Kemahiran Maklumat', 'graduation-cap'],
   ] },
   { tajuk: 'Ekosistem Bacaan', ikon: 'users-round', item: [
+    ['ekosistem-pemuka', 'Papan Pemuka Ekosistem', 'layout-dashboard'],
     ['ekosistem', 'Kelas dan Murid', 'users-round'],
   ] },
 ];

@@ -408,3 +408,6 @@ body.eko-murid .btn { min-height: 44px; }
 .eko-kelas-ai h4, .eko-pa h4 { display: flex; gap: 6px; align-items: center; }
 .eko-notis.masuk { border-left: 3px solid var(--teal); padding-left: 10px; }
 .eko-notis.keluar { border-left: 3px solid var(--border); padding-left: 10px; }
+/* Fasa 5 — TRACK AI */
+.eko-track { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; display: grid; gap: 6px; font-size: 13.5px; }
+.eko-track > b { display: flex; gap: 6px; align-items: center; }
