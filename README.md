@@ -144,5 +144,5 @@ Peranan baharu: **Guru Kelas**, **Murid** dan **Ibu Bapa**. Modul ini hanya ters
 - Murid log masuk dengan **kod kelas + nombor + PIN**. Demo: `4AMANAH`, nombor 1–6, PIN `123456`.
 - Ibu bapa mendaftar dengan **kod jemputan** guru. Guru mesti mengesahkan permohonan sebelum data anak dipaparkan.
 - Kawalan akses dikuatkuasakan di pangkalan data (Row Level Security).
-- Pelan, matriks kebenaran dan keputusan ujian: `dokumen/PELAN-AI-LIBTRACK-2.0.md`.
+- Pelan, matriks kebenaran dan keputusan ujian: `dokumen/PELAN-AI-LIBTRACK-2.0.md` (fail tempatan; folder `dokumen` tidak dimuat naik ke GitHub).
 
