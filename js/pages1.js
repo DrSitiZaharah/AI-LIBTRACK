@@ -6,7 +6,7 @@ const PS = { tugasan: { status: '', kategori: '', cari: '', lewat: false }, pss:
 
 /* ---------- Komponen kongsi ---------- */
 function kepala(tajuk, sub, aksi = '') {
-  return `<div class="page-h"><div><h1>${esc(tajuk)}</h1>${sub ? `<p class="muted">${sub}</p>` : ''}</div><div class="page-act">${aksi}</div></div>${Config.demo() ? '<div class="demo-banner">' + ic('flask-conical') + ' <b>Mod Demonstrasi</b> — data bertanda "Data Demonstrasi"; tiada WhatsApp atau e-mel sebenar dihantar.</div>' : ''}`;
+  return `<div class="page-h"><div><h1>${esc(tajuk)}</h1>${sub ? `<p class="muted">${sub}</p>` : ''}</div><div class="page-act">${aksi}</div></div>${Config.demo() && !(Auth.user && Auth.user.eko) ? '<div class="demo-banner">' + ic('flask-conical') + ' <b>Mod Demonstrasi</b> — data bertanda "Data Demonstrasi"; tiada WhatsApp atau e-mel sebenar dihantar.</div>' : ''}`;
 }
 function stat(label, nilai, ikon, t = 'navy', sub = '', href = '') {
   return `<${href ? `a href="${href}"` : 'div'} class="stat s-${t}"><div class="stat-ic">${ic(ikon)}</div><div><div class="stat-v">${nilai}</div><div class="stat-l">${esc(label)}</div>${sub ? `<div class="stat-s">${sub}</div>` : ''}</div></${href ? 'a' : 'div'}>`;

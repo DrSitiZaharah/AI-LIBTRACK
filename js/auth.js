@@ -9,7 +9,7 @@ const KEBENARAN = {
     'agen.jalan', 'kpi.isi', 'respons.hantar', 'failkuasa.urus', 'rubrik.isi'],
   ADMIN: ['pengguna.urus', 'sekolah.urus', 'integrasi.urus', 'keselamatan.urus', 'audit.lihat', 'agen.jalan', 'pantau.konfig'],
 };
-const NAMA_PERANAN = { PGB: 'Pengetua / Guru Besar', GPM: 'Guru Perpustakaan dan Media', ADMIN: 'Pentadbir Sistem' };
+const NAMA_PERANAN = { PGB: 'Pengetua / Guru Besar', GPM: 'Guru Perpustakaan dan Media', ADMIN: 'Pentadbir Sistem', GURU: 'Guru Kelas', MURID: 'Murid', IBUBAPA: 'Ibu Bapa / Penjaga' };
 
 const Auth = {
   SKEY: 'ailibtrack_sesi',
@@ -72,6 +72,13 @@ const Auth = {
     if (error && pulih && Awan.ralatRangkaian(error)) return this.pulihLuarTalian();
     if (error) { await Awan.sb.auth.signOut(); throw new Error('Gagal menyemak profil: ' + error.message); }
     if (!p) { await Awan.sb.auth.signOut(); throw new Error('Akaun ini belum didaftarkan oleh Pentadbir Sistem AI-LIBTRACK. Sila hubungi pentadbir sekolah anda.'); }
+    if (PERANAN_EKO.includes(p.peranan)) {
+      // Ekosistem Bacaan: tiada data pengurusan dimuatkan; akses data melalui jadual ber-RLS sahaja.
+      try { this.user = await Eko.mula(p); }
+      catch (e) { if (!pulih) await Awan.sb.auth.signOut(); throw e; }
+      this.touch(true);
+      return this.user;
+    }
     try { await Awan.muat(); }
     catch (e) { if (pulih && Awan.ralatRangkaian(e)) return this.pulihLuarTalian(); throw e; }
     const u = DB.raw('pengguna').find(x => x.id === p.pengguna_id);

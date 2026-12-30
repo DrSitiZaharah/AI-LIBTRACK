@@ -118,7 +118,7 @@ const Awan = {
   },
 
   async segerak(paksa) {
-    if (!this.aktif || (!Auth.user && !paksa)) return;
+    if (!this.aktif || (!Auth.user && !paksa) || (Auth.user && Auth.user.eko)) return;
     if (this._sibuk) { this._lagi = true; return; }
     this._sibuk = true;
     this.status('sync');

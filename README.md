@@ -138,3 +138,11 @@ Lima tema boleh dipilih di halaman log masuk, ikon palet di bar atas, atau Tetap
 - Peraturan sama seperti dalam aplikasi (AWAL, HARI_AKHIR, LEWAT3, LEWAT7, LEWAT14), pencegahan pendua `kunci_unik`, persetujuan penerima, e-mel sebenar hanya dalam Mod Produksi.
 - Dilindungi oleh secret `CRON_SECRET`; PGB/Pentadbir juga boleh menjalankannya secara manual: *Pusat Kawalan Agentic AI → PANTAU AI → Imbasan Pelayan (pg_cron)*.
 - E-mel dihantar melalui Gmail (`GMAIL_USER`, `GMAIL_APP_PASSWORD` sebagai Supabase secrets) — modul `supabase/functions/_shared/emel.ts`.
+
+## AI-LIBTRACK 2.0 — Ekosistem Bacaan (sedang dibangunkan)
+Peranan baharu: **Guru Kelas**, **Murid** dan **Ibu Bapa**. Modul ini hanya tersedia dalam Mod Dalam Talian, dan semua data murid ialah **data rekaan** (prototaip).
+- Murid log masuk dengan **kod kelas + nombor + PIN**. Demo: `4AMANAH`, nombor 1–6, PIN `123456`.
+- Ibu bapa mendaftar dengan **kod jemputan** guru. Guru mesti mengesahkan permohonan sebelum data anak dipaparkan.
+- Kawalan akses dikuatkuasakan di pangkalan data (Row Level Security).
+- Pelan, matriks kebenaran dan keputusan ujian: `dokumen/PELAN-AI-LIBTRACK-2.0.md`.
+

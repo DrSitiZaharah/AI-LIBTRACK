@@ -32,6 +32,9 @@ const NAV_KUMP = [
     ['literasi', 'Aktiviti Literasi Maklumat', 'lightbulb'],
     ['kelas-maklumat', 'Kelas Kemahiran Maklumat', 'graduation-cap'],
   ] },
+  { tajuk: 'Ekosistem Bacaan', ikon: 'users-round', item: [
+    ['ekosistem', 'Kelas dan Murid', 'users-round'],
+  ] },
 ];
 const NAV = NAV_KUMP.flatMap(g => g.item);
 const ALIAS_LALUAN = { 'pusat-sumber': 'koleksi' };
@@ -52,7 +55,7 @@ const App = {
     Awan.init();
     DB.load();
     await Auth.migrate();
-    window.addEventListener('hashchange', () => { if (Auth.user) this.route(); });
+    window.addEventListener('hashchange', () => { if (Auth.user) Auth.user.eko ? Eko.route() : this.route(); });
     ['click', 'keydown'].forEach(e => document.addEventListener(e, () => Auth.touch(), { passive: true }));
     setInterval(() => { if (Auth.user && Auth.expired()) Auth.logout('Sesi tamat tempoh kerana tiada aktiviti.'); }, 20000);
     if (Awan.aktif) document.getElementById('app').innerHTML = '<p style="padding:24px">Menyambung ke pangkalan data awan…</p>';
@@ -115,6 +118,7 @@ const App = {
           <label>Kata laluan<input type="password" name="pw" required autocomplete="current-password"></label>
           <p id="login-err" class="err" role="alert"></p>
           <button class="btn primary block" type="submit">${ic('log-in')}Log Masuk</button>
+          ${Awan.aktif ? `<div class="eko-masuk"><button type="button" class="btn block" onclick="Eko.loginMurid()">${ic('backpack')}Log Masuk Murid (kod kelas + PIN)</button><a href="javascript:Eko.daftarIbuBapa()">${ic('ticket')}Ibu bapa: daftar dengan kod jemputan</a></div>` : ''}
           ${Awan.aktif ? `<p class="small muted" style="margin:6px 0 0">Guru baharu? <a href="javascript:App.daftar()">Aktifkan akaun</a> menggunakan e-mel yang didaftarkan oleh Pentadbir.</p>` : ''}
           <div class="demo-acc">
             <p><b>Akaun Data Demonstrasi</b> <small class="muted">(kata laluan: Demo@123)</small></p>
@@ -122,6 +126,9 @@ const App = {
               <button type="button" class="btn sm ghost" onclick="App.isiDemo('pgb@demo.ailibtrack.my')">${ic('user-round-check')}Pengetua</button>
               <button type="button" class="btn sm ghost" onclick="App.isiDemo('gpm@demo.ailibtrack.my')">${ic('book-user')}GPM</button>
               <button type="button" class="btn sm ghost" onclick="App.isiDemo('admin@demo.ailibtrack.my')">${ic('shield')}Pentadbir</button>
+              ${Awan.aktif ? `<button type="button" class="btn sm ghost" onclick="App.isiDemo('guru@demo.ailibtrack.my')">${ic('presentation')}Guru</button>
+              <button type="button" class="btn sm ghost" onclick="Eko.loginMurid(true)">${ic('backpack')}Murid</button>
+              <button type="button" class="btn sm ghost" onclick="App.isiDemo('ibubapa@demo.ailibtrack.my')">${ic('heart-handshake')}Ibu Bapa</button>` : ''}
             </div>
           </div>
         </form>
@@ -135,7 +142,7 @@ const App = {
       const err = document.getElementById('login-err');
       err.textContent = '';
       const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
-      try { await Auth.login(d.emel, d.pw); if (!location.hash) location.hash = '#/papan-pemuka'; this.shell(); }
+      try { await Auth.login(d.emel, d.pw); if (!location.hash || Auth.user.eko) location.hash = Auth.user.eko ? '' : '#/papan-pemuka'; this.shell(); }
       catch (x) { err.textContent = x.message; }
       finally { b.disabled = false; }
     };
@@ -157,6 +164,8 @@ const App = {
 
   shell() {
     const u = Auth.user;
+    if (u.eko) return Eko.shell();
+    document.body.classList.remove('eko-murid');
     const sek = DB.raw('sekolah').find(s => s.id === u.sekolah_id);
     document.getElementById('app').innerHTML = `
     <div class="shell">
@@ -193,6 +202,7 @@ const App = {
   },
   route(keepFocus) {
     if (!Auth.user) return;
+    if (Auth.user.eko) return Eko.route();
     const { r, q } = this.parse();
     const view = document.getElementById('view');
     if (!view) return this.shell();

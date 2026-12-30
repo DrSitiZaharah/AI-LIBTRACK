@@ -353,3 +353,29 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 .ai-out h4 { margin: 10px 0 4px; } .ai-out p { margin: 4px 0; }
 .ai-meta { color: var(--muted); font-size: 12px; border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 10px !important; }
 .ai-modal { margin-bottom: 12px; }
+
+/* ===== AI-LIBTRACK 2.0 — Ekosistem Bacaan ===== */
+.eko-masuk { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.eko-masuk a { font-size: 13px; display: inline-flex; gap: 6px; align-items: center; color: var(--teal); font-weight: 600; }
+.eko-galakan { border-left: 4px solid var(--gold); }
+.eko-galakan p { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.eko-mt { margin-bottom: 14px; }
+.eko-mt .bar { height: 10px; background: var(--surface-2, #e2e8f0); border-radius: 99px; overflow: hidden; margin: 6px 0 2px; }
+.eko-mt .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--gold)); border-radius: 99px; }
+.eko-lencana { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.eko-lencana > div { text-align: center; padding: 10px 6px; border: 1px dashed var(--border); border-radius: 12px; opacity: .55; display: grid; gap: 2px; }
+.eko-lencana > div.ok { opacity: 1; border: 1px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.eko-lencana span { font-size: 28px; line-height: 1.2; }
+.eko-lencana b { font-size: 12.5px; } .eko-lencana small { font-size: 11px; color: var(--muted); }
+.eko-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.eko-buku { border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 4px; align-content: start; }
+.eko-buku small { color: var(--muted); } .eko-buku p { margin: 2px 0 6px; font-size: 13px; }
+.eko-rasa { display: flex; gap: 8px; border: 0; padding: 0; }
+.eko-rasa label { cursor: pointer; } .eko-rasa input { position: absolute; opacity: 0; }
+.eko-rasa span { font-size: 30px; display: inline-block; padding: 4px 6px; border-radius: 10px; border: 2px solid transparent; }
+.eko-rasa input:checked + span { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 12%, transparent); }
+.eko-rasa input:focus-visible + span { outline: 3px solid var(--gold); }
+.eko-kod { font-size: 30px; font-weight: 800; letter-spacing: 6px; text-align: center; font-family: Consolas, monospace; padding: 12px; border: 2px dashed var(--gold); border-radius: 12px; }
+.eko-login input { font-size: 20px; padding: 12px; }
+body.eko-murid .main { font-size: 15.5px; }
+body.eko-murid .btn { min-height: 44px; }
