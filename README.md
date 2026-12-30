@@ -149,3 +149,5 @@ Peranan baharu: **Guru Kelas**, **Murid** dan **Ibu Bapa**, dengan 10 komponen A
 - Diuji untuk keselamatan, kebolehcapaian WCAG 2.2 AA dan prestasi (Fasa 7).
 
 📚 **Dokumentasi penuh:** [`docs/`](docs/README.md) · [Manual Pengguna](docs/manual-pengguna.md) · [AI Bertanggungjawab](docs/ai-bertanggungjawab.md) · [Teknikal](docs/seni-bina-teknikal.md) · [API](docs/rujukan-api.md) · [Pemasangan](docs/pemasangan.md) · [Log Perubahan](CHANGELOG.md)
+
+📄 **PDF:** [Manual Pengguna](docs/pdf/AI-LIBTRACK-2.0-Manual-Pengguna.pdf) · [Panduan AI Bertanggungjawab](docs/pdf/AI-LIBTRACK-2.0-Panduan-AI-Bertanggungjawab.pdf)

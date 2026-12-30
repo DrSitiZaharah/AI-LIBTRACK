@@ -9,4 +9,6 @@
 | [Pemasangan dan Operasi](pemasangan.md) | Pentadbir teknikal | Urutan migrasi, rollback, secrets, pg_cron, data demo, senarai semak rintis |
 | [Log Perubahan](../CHANGELOG.md) | Semua | Sejarah versi |
 
+**Versi PDF (sedia dicetak):** [Manual Pengguna](pdf/AI-LIBTRACK-2.0-Manual-Pengguna.pdf) · [Panduan AI Bertanggungjawab](pdf/AI-LIBTRACK-2.0-Panduan-AI-Bertanggungjawab.pdf)
+
 **Status:** prototaip dengan **data murid rekaan**. Lihat [Pemasangan §9](pemasangan.md#9-sebelum-rintis-dengan-murid-sebenar-tidak-boleh-dilangkau) sebelum digunakan dengan murid sebenar.
